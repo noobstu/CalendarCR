@@ -1,0 +1,25 @@
+<Window x:Class="CalendarCR.ActionDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource WindowBase}" Background="{DynamicResource Surface}" Width="460" SizeToContent="Height"
+    ShowInTaskbar="False" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="50" ResizeBorderThickness="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Border BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Padding="22,14,22,20">
+        <StackPanel>
+            <Grid>
+                <TextBlock x:Name="Heading" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource CloseButton}" IsCancel="True" Width="30" HorizontalAlignment="Right"/>
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="265" Margin="0,14,0,4">
+                <TextBlock x:Name="Summary" LineHeight="23" TextWrapping="Wrap"/>
+            </ScrollViewer>
+            <ContentControl x:Name="Fields" Foreground="{DynamicResource Ink}"/>
+            <TextBlock x:Name="Error" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="Back" Content="取消" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="Confirm" MinWidth="84" Style="{StaticResource Primary}" Click="Accept"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -5,6 +5,44 @@ namespace CalendarCR;
 // 一天的零点是第 0 分钟。用整数分钟计算，不受夏令时或时区转换影响。
 public sealed record Schedule(Guid Id, string Title, DateOnly Date, int StartMinute, int Duration)
 {
+    public Guid? GoalId { get; init; }
+    // 同一组规则、分段与例外共享 SeriesId。第 0 位是周一，零表示单次。
+    public Guid? SeriesId { get; init; }
+    public int Weekdays { get; init; }
+    public DateOnly? StopBefore { get; init; }
+    public DateOnly[]? Excluded { get; init; }
+
+    public static int DayBit(DateOnly date) => 1 << (((int)date.DayOfWeek + 6) % 7);
+    public bool Occurs(DateOnly date) => Weekdays == 0 ? date == Date :
+        date >= Date && (StopBefore == null || date < StopBefore) &&
+        (Weekdays & DayBit(date)) != 0 && Excluded?.Contains(date) != true;
+
+    public DateOnly? FirstOccurrence()
+    {
+        for (var day = Date; CanShowWeek(day) && !(StopBefore <= day); day = day.AddDays(1))
+            if (Occurs(day)) return day;
+        return null;
+    }
+
+    // 两个周期都是七天，只需找共同的星期，再跳过明确排除的日期。
+    public DateOnly? Collision(Schedule other)
+    {
+        if (StartMinute >= other.EndMinute || other.StartMinute >= EndMinute) return null;
+        if (Weekdays == 0) return other.Occurs(Date) ? Date : null;
+        if (other.Weekdays == 0) return Occurs(other.Date) ? other.Date : null;
+        int shared = Weekdays & other.Weekdays;
+        if (shared == 0) return null;
+        int first = Math.Max(Date.DayNumber, other.Date.DayNumber);
+        int last = Math.Min(StopBefore?.DayNumber ?? DateOnly.MaxValue.DayNumber + 1,
+                            other.StopBefore?.DayNumber ?? DateOnly.MaxValue.DayNumber + 1);
+        for (int n = first; n < last; n++)
+        {
+            var date = DateOnly.FromDayNumber(n);
+            if ((shared & DayBit(date)) != 0 && Occurs(date) && other.Occurs(date)) return date;
+        }
+        return null;
+    }
+
     [JsonIgnore]
     public int EndMinute => StartMinute + Duration;
 
@@ -34,8 +72,7 @@ public sealed record Schedule(Guid Id, string Title, DateOnly Date, int StartMin
             return "日程必须在当天结束，请缩短时长或提前开始。";
 
         // 两个区间只有在彼此的开始时间都早于对方的结束时间时才重叠。
-        var conflict = others.FirstOrDefault(item =>
-            item.Date == Date && StartMinute < item.EndMinute && item.StartMinute < EndMinute);
+        var conflict = others.FirstOrDefault(item => Collision(item) != null);
         return conflict == null ? null : $"与「{conflict.Title}」{conflict.TimeRange} 重叠，请调整时间。";
     }
 }

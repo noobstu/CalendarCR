@@ -10,14 +10,15 @@ public sealed class CalendarStore(string directory)
     private readonly string path = Path.Combine(directory, "calendar.json");
     private static readonly JsonSerializerOptions Options = new()
     {
-        WriteIndented = true,
-        RespectRequiredConstructorParameters = true,
+        WriteIndented = true, RespectRequiredConstructorParameters = true,
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
     };
-
     private byte[]? snapshot;
     private bool loaded;
-    public IReadOnlyList<Schedule> Items { get; private set; } = [];
+    private bool legacy;
+    public CalendarData Data { get; private set; } = CalendarData.Empty;
+    public IReadOnlyList<Schedule> Items => Data.Items;
+    public string? LastBackup { get; private set; }
 
     private byte[]? ReadBytes()
     {
@@ -26,42 +27,64 @@ public sealed class CalendarStore(string directory)
         catch (DirectoryNotFoundException) { return null; }
     }
 
+    private static CalendarData Parse(byte[] bytes, out bool legacy)
+    {
+        int offset = bytes.AsSpan().StartsWith(System.Text.Encoding.UTF8.Preamble) ? 3 : 0;
+        using var doc = JsonDocument.Parse(bytes.AsMemory(offset));
+        legacy = doc.RootElement.ValueKind == JsonValueKind.Array;
+        var result = legacy
+            ? CalendarData.Empty with { Items = doc.RootElement.Deserialize<Schedule[]>(Options)! }
+            : doc.RootElement.Deserialize<CalendarData>(Options) ?? throw new JsonException("文件为空。");
+        if (result.Validate() is string error) throw new JsonException(error);
+        return result;
+    }
+
     public void Load()
     {
         loaded = false;
-        var bytes = ReadBytes();
-        List<Schedule> items = [];
-        if (bytes != null)
-        {
-            var data = JsonSerializer.Deserialize<Schedule[]>(bytes, Options)
-                ?? throw new JsonException("日程列表为空值。");
-            var ids = new HashSet<Guid>();
-            foreach (var item in data)
-            {
-                if (item == null || item.Id == Guid.Empty || !ids.Add(item.Id) ||
-                    item.Validate(items) != null)
-                    throw new JsonException("文件包含无效或重复的日程。");
-                items.Add(item);
-            }
-        }
-        Items = items;
-        snapshot = bytes;
+        snapshot = ReadBytes();
+        Data = snapshot == null ? CalendarData.Empty : Parse(snapshot, out legacy);
         loaded = true;
     }
 
-    // 编辑时先从候选列表排除原记录。只有整个文件写入成功才更新画面所用的列表。
+    public static CalendarData PreviewImport(string filename) => Parse(File.ReadAllBytes(filename), out _);
+
+    public void Export(string filename)
+    {
+        if (!loaded) throw new IOException("当前日程尚未成功读取。");
+        if (new[] { "calendar.json", "appearance.json", "display.json" }.Any(name =>
+            Path.GetFullPath(filename).Equals(Path.GetFullPath(Path.Combine(directory, name)), StringComparison.OrdinalIgnoreCase)))
+            throw new IOException("请另选一个备份文件。");
+        WriteAtomic(filename, JsonSerializer.SerializeToUtf8Bytes(Data, Options));
+    }
+
+    private static void WriteAtomic(string target, byte[] bytes)
+    {
+        string temp = target + "." + Guid.NewGuid() + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temp, target, overwrite: true);
+        }
+        finally { File.Delete(temp); }
+    }
+
     public string? Apply(Schedule item, bool delete = false)
     {
-        if (!loaded)
-            return "日程读取失败，已停止写入以保护原文件。";
         var next = Items.Where(x => x.Id != item.Id).ToList();
-        if (!delete)
-        {
-            if (item.Validate(next) is string error)
-                return error;
-            next.Add(item);
-        }
+        if (!delete) next.Add(item);
+        return Commit(Data with { Items = next.ToArray() });
+    }
 
+    public string? Commit(CalendarData next, bool restore = false)
+    {
+        if (!loaded && (!restore || snapshot == null))
+            return "日程读取失败，已停止写入以保护原文件。";
+        if (next.Validate() is string error) return error;
         try
         {
             Directory.CreateDirectory(directory);
@@ -70,17 +93,19 @@ public sealed class CalendarStore(string directory)
             var current = ReadBytes();
             if ((current == null) != (snapshot == null) || !current.AsSpan().SequenceEqual(snapshot))
                 return "文件已被其他窗口修改，请重新打开程序再编辑。";
-
             var bytes = JsonSerializer.SerializeToUtf8Bytes(next, Options);
-            string temp = path + ".tmp";
-            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            LastBackup = null;
+            if ((legacy || restore) && current != null)
             {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
+                string kind = restore ? "before-restore" : "before-upgrade";
+                LastBackup = Path.Combine(directory, $"{kind}-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+                WriteAtomic(LastBackup, current);
             }
-            File.Move(temp, path, overwrite: true);
+            WriteAtomic(path, bytes);
             snapshot = bytes;
-            Items = next;
+            legacy = false;
+            loaded = true;
+            Data = next;
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

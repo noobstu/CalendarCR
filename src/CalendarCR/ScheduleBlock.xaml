@@ -4,24 +4,30 @@
     VerticalAlignment="Top" ClipToBounds="True" Padding="0" Cursor="Hand">
     <Button.Template>
         <ControlTemplate TargetType="Button">
-            <Border Background="#D2F1EA" BorderBrush="#0C8A78" BorderThickness="3,0,0,0"
+            <Border Background="{DynamicResource Event}" BorderBrush="{DynamicResource EventEdge}" BorderThickness="3,0,0,0"
                     CornerRadius="5" Padding="4,0" ClipToBounds="True" x:Name="Card">
                 <Grid>
-                    <Border Background="White" Height="1" VerticalAlignment="Top" Margin="-4,0"/>
+                    <Border Background="{DynamicResource Surface}" Height="1" VerticalAlignment="Top" Margin="-4,0"/>
                     <ContentPresenter VerticalAlignment="Center"/>
                 </Grid>
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Card" Property="Background" Value="#B6E8DF"/>
+                    <Setter TargetName="Card" Property="BorderThickness" Value="3,1,1,1"/>
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
     </Button.Template>
-    <StackPanel>
-        <TextBlock x:Name="Caption" FontWeight="SemiBold" Foreground="#0C5049" TextTrimming="CharacterEllipsis"/>
-        <Viewbox x:Name="RangeBox" StretchDirection="DownOnly" HorizontalAlignment="Left">
-            <TextBlock x:Name="Range" Foreground="#18665D" FontSize="12"/>
+    <Grid>
+        <Viewbox x:Name="CompactBox" StretchDirection="DownOnly" HorizontalAlignment="Left">
+            <TextBlock x:Name="CompactText" Foreground="{DynamicResource EventInk}" FontWeight="SemiBold" FontSize="12"
+                       TextTrimming="CharacterEllipsis"/>
         </Viewbox>
-    </StackPanel>
+        <StackPanel x:Name="Details">
+            <TextBlock x:Name="Caption" FontWeight="SemiBold" Foreground="{DynamicResource EventInk}" TextTrimming="CharacterEllipsis"/>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                <TextBlock x:Name="Range" Foreground="{DynamicResource EventEdge}" FontSize="12"/>
+            </Viewbox>
+        </StackPanel>
+    </Grid>
 </Button>
