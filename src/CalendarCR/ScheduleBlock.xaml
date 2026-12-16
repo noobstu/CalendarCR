@@ -1,0 +1,27 @@
+<Button x:Class="CalendarCR.ScheduleBlock"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    VerticalAlignment="Top" ClipToBounds="True" Padding="0" Cursor="Hand">
+    <Button.Template>
+        <ControlTemplate TargetType="Button">
+            <Border Background="#D2F1EA" BorderBrush="#0C8A78" BorderThickness="3,0,0,0"
+                    CornerRadius="5" Padding="4,0" ClipToBounds="True" x:Name="Card">
+                <Grid>
+                    <Border Background="White" Height="1" VerticalAlignment="Top" Margin="-4,0"/>
+                    <ContentPresenter VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Card" Property="Background" Value="#B6E8DF"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </Button.Template>
+    <StackPanel>
+        <TextBlock x:Name="Caption" FontWeight="SemiBold" Foreground="#0C5049" TextTrimming="CharacterEllipsis"/>
+        <Viewbox x:Name="RangeBox" StretchDirection="DownOnly" HorizontalAlignment="Left">
+            <TextBlock x:Name="Range" Foreground="#18665D" FontSize="12"/>
+        </Viewbox>
+    </StackPanel>
+</Button>

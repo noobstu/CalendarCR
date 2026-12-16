@@ -1,0 +1,38 @@
+<Window x:Class="CalendarCR.EditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource WindowBase}" Title="新增日程" Width="420"
+    WindowStartupLocation="CenterOwner" ResizeMode="NoResize" SizeToContent="Height"
+    ShowInTaskbar="False" Background="White" FocusManager.FocusedElement="{Binding ElementName=TitleInput}">
+    <StackPanel Margin="26,20,26,24">
+        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                   FontSize="21" FontWeight="SemiBold" Margin="0,0,0,18"/>
+        <TextBlock Text="标题"/>
+        <TextBox x:Name="TitleInput" AutomationProperties.Name="标题"/>
+        <TextBlock Text="日期　年-月-日"/>
+        <TextBox x:Name="DateInput" AutomationProperties.Name="日期"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="开始时间　时:分"/>
+                <TextBox x:Name="TimeInput" AutomationProperties.Name="开始时间"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="持续分钟数"/>
+                <TextBox x:Name="MinutesInput" AutomationProperties.Name="持续分钟数"/>
+            </StackPanel>
+        </Grid>
+        <TextBlock x:Name="Feedback" MinHeight="40" Foreground="#BA3535" FontSize="13"
+                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60"/>
+        <DockPanel LastChildFill="False">
+            <Button DockPanel.Dock="Left" x:Name="Delete" Content="删除" Foreground="#BA3535" Click="DeleteItem"/>
+            <Button DockPanel.Dock="Right" x:Name="Save" Content="保存" Width="84" IsDefault="True"
+                    Click="SaveItem" Style="{StaticResource Primary}"/>
+            <Button DockPanel.Dock="Right" Content="取消" IsCancel="True" Margin="0,0,10,0"/>
+        </DockPanel>
+    </StackPanel>
+</Window>
