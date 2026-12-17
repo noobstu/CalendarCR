@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         Settings.Alerts.Click += SaveGeneral;
         Settings.Animations.Click += SaveGeneral;
         Settings.Export.Click += ExportBackup;
+        Settings.OpenCourses.Click += OpenSchool;
         Settings.Import.Click += RestoreBackup;
         Sidebar.Preview += PreviewAppearance;
         Sidebar.Cancelled += CancelAppearance;
@@ -126,7 +127,8 @@ public partial class MainWindow : Window
         if (Days.Children.Count > 0)
         {
             if (old.Theme != value.Theme || old.Accent != value.Accent || old.Weekends != value.Weekends ||
-                old.GridStrength != value.GridStrength)
+                old.GridStrength != value.GridStrength ||
+                (old.Background != null && old.Opacity > 0) != (value.Background != null && value.Opacity > 0))
                 ShowWeek(monday);
             else if (old.Now != value.Now || old.Noon != value.Noon || old.HalfHours != value.HalfHours)
                 DrawHours();
@@ -203,8 +205,10 @@ public partial class MainWindow : Window
 
     private void HandleKey(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || !settingsOpen) return;
-        CancelAppearance();
+        if (e.Key != Key.Escape) return;
+        if (settingsOpen) CancelAppearance();
+        else if (RangePanel.IsVisible && !StartInput.IsDropDownOpen && !EndInput.IsDropDownOpen) ToggleRange(sender, e);
+        else return;
         e.Handled = true;
     }
 
@@ -219,13 +223,35 @@ public partial class MainWindow : Window
         Shade.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void FitToolbar(object sender, SizeChangedEventArgs e)
+    {
+        RangeText.Visibility = e.NewSize.Width < 805 ? Visibility.Collapsed : Visibility.Visible;
+        MonthLabel.FontSize = e.NewSize.Width < 740 ? 16 : 19;
+    }
+
+    private void ToggleRange(object sender, RoutedEventArgs e)
+    {
+        RangeError.Text = "";
+        StartInput.Text = Schedule.Clock(range.StartMinute);
+        EndInput.Text = Schedule.Clock(range.EndMinute);
+        bool show = RangePanel.Visibility != Visibility.Visible;
+        RangePanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show) Transitions.Enter(RangePanel, y: -5);
+    }
+
+    private void ShowHidden(object sender, RoutedEventArgs e)
+    {
+        if (week.Any(x => (store.Data.ShowCourses || x.Course == null) && !range.Intersects(x)) || range != preferred)
+            ToggleFullDay(sender, e);
+        else OpenSchool(sender, e);
+    }
+
     private void ApplyDisplay(object sender, RoutedEventArgs e)
     {
         var requested = DayRange.Parse(StartInput.Text, EndInput.Text);
         if (requested == null)
         {
-            Status.Foreground = ColorOf("Danger");
-            Status.Text = "请按 07:00 的格式填写，结束须晚于开始，最晚 24:00。";
+            RangeError.Text = "请按 07:00 的格式填写，结束须晚于开始，最晚 24:00。";
             return;
         }
         try
@@ -234,8 +260,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status.Foreground = ColorOf("Danger");
-            Status.Text = "无法保存显示时段，请检查文件权限后重试。";
+            RangeError.Text = "无法保存显示时段，请检查文件权限后重试。";
             return;
         }
         preferred = requested;
@@ -249,8 +274,10 @@ public partial class MainWindow : Window
     {
         bool changed = selected != range;
         range = selected;
+        RangePanel.Visibility = Visibility.Collapsed;
         StartInput.Text = Schedule.Clock(range.StartMinute);
         EndInput.Text = Schedule.Clock(range.EndMinute);
+        RangeText.Text = $"{StartInput.Text} – {EndInput.Text}";
         AllDay.Visibility = preferred == DayRange.FullDay ? Visibility.Collapsed : Visibility.Visible;
         AllDay.Content = range == DayRange.FullDay ? "返回原时段" : "查看全天";
         ShowWeek(monday);
@@ -329,6 +356,9 @@ public partial class MainWindow : Window
         markedDay = Today;
         var sunday = monday.AddDays(6);
         WeekLabel.Text = $"第 {System.Globalization.ISOWeek.GetWeekOfYear(monday.ToDateTime(TimeOnly.MinValue)):00} 周";
+        var term = store.Data.Terms.Where(t=>t.Contains(monday)).OrderByDescending(t=>t.Id==store.Data.SelectedTerm).FirstOrDefault();
+        if (term!=null) WeekLabel.Text = $"教学第 {term.Week(monday)} 周";
+        WeekLabel.ToolTip = term?.Name;
         MonthLabel.Text = $"{monday:yyyy} 年 {monday:%M} 月";
         if (monday.Year != sunday.Year)
             MonthLabel.Text = $"{monday:yyyy.MM} – {sunday:yyyy.MM}";
@@ -354,16 +384,19 @@ public partial class MainWindow : Window
             Transitions.Enter(Days, direction * 18);
         }
         if (settingsOpen) Settings.DataSummary.Text = Summary(store.Data);
-        int hidden = week.Count(x => !range.Intersects(x));
-        Status.Foreground = ColorOf(hidden > 0 ? "AccentInk" : "Muted");
-        Status.Text = hidden > 0 ? $"本周有 {hidden} 项在显示时段外，点「查看全天」可见"
-            : range != preferred ? "临时查看全天，已保留原时段"
-            : $"本周共 {week.Length} 项日程";
+        int hidden = week.Count(x => (store.Data.ShowCourses || x.Course==null) && !range.Intersects(x));
+        int courses = week.Count(x=>x.Course!=null);
+        RangeButton.ToolTip = $"调整显示时段  ·  {RangeText.Text}\n本周共 {week.Length} 项日程";
+        Status.Text = hidden > 0 ? $"有 {hidden} 项在显示时段外　查看全天 →"
+            : range != preferred ? "正在查看全天　返回原时段 →"
+            : !store.Data.ShowCourses && courses > 0 ? $"已隐藏 {courses} 次课程，仍检查冲突　查看课表 →" : "";
+        StatusButton.Visibility = Status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private StackPanel MakeHeader(DateOnly date, int index)
+    private Border MakeHeader(DateOnly date, int index)
     {
         bool today = date == markedDay;
+        bool weekend = index >= 5 && current.Weekends;
         var header = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -373,7 +406,7 @@ public partial class MainWindow : Window
         header.Children.Add(new TextBlock
         {
             Text = "周" + "一二三四五六日"[index],
-            Foreground = ColorOf(today ? "AccentInk" : "Muted"),
+            Foreground = ColorOf(weekend ? "WeekendInk" : today ? "AccentInk" : "Muted"),
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0)
         });
         header.Children.Add(new Border
@@ -384,11 +417,11 @@ public partial class MainWindow : Window
             Child = new TextBlock
             {
                 Text = date.Day.ToString(), FontSize = 18, FontWeight = FontWeights.SemiBold,
-                Foreground = ColorOf(today ? "OnAccent" : "Ink"),
+                Foreground = ColorOf(today ? "OnAccent" : weekend ? "WeekendInk" : "Ink"),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
             }
         });
-        return header;
+        return new Border { Background = weekend ? ColorOf("WeekendHeader") : Brushes.Transparent, Child = header };
     }
 
     private Grid MakeColumn(DateOnly date)
@@ -401,7 +434,8 @@ public partial class MainWindow : Window
         };
         column.Children.Add(new Border
         {
-            BorderBrush = ColorOf("Line"), BorderThickness = new Thickness(1, 0, 0, 0)
+            BorderBrush = ColorOf(current.Weekends && date.DayOfWeek == DayOfWeek.Saturday ? "WeekendLine" : "Line"),
+            BorderThickness = new Thickness(1, 0, 0, 0)
         });
         var dayItems = week.Where(x => x.Date == date && range.Intersects(x)).ToArray();
         if (Add.IsEnabled)
@@ -423,7 +457,7 @@ public partial class MainWindow : Window
                     Edit(date, slot.StartMinute, suggestedEnd: slot.EndMinute);
             };
         }
-        foreach (var item in dayItems)
+        foreach (var item in dayItems.Where(s => s.Course==null || store.Data.ShowCourses))
         {
             var block = new ScheduleBlock(item, store.Data.RecordFor(item), store.Data.PathOf(item.GoalId));
             block.Click += (_, _) => Edit(date, item.StartMinute, item);

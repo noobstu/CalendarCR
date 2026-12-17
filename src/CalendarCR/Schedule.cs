@@ -6,6 +6,10 @@ namespace CalendarCR;
 public sealed record Schedule(Guid Id, string Title, DateOnly Date, int StartMinute, int Duration)
 {
     public Guid? GoalId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BlockColor { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Lesson? Course { get; init; }
     // 同一组规则、分段与例外共享 SeriesId。第 0 位是周一，零表示单次。
     public Guid? SeriesId { get; init; }
     public int Weekdays { get; init; }
@@ -62,6 +66,8 @@ public sealed record Schedule(Guid Id, string Title, DateOnly Date, int StartMin
     {
         if (string.IsNullOrWhiteSpace(Title))
             return "请填写日程标题。";
+        if (BlockColor != null && !Appearance.ValidColor(BlockColor))
+            return "时间块颜色应为 # 和六位十六进制数字。";
         if (!CanShowWeek(Date))
             return "日期超出周历可显示的范围。";
         if (StartMinute is < 0 or >= 1440)

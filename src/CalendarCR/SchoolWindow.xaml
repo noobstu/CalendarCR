@@ -1,0 +1,85 @@
+<Window x:Class="CalendarCR.SchoolWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="课表"
+    Style="{StaticResource WindowBase}" Width="940" Height="680" MinWidth="780" MinHeight="505"
+    WindowStartupLocation="CenterOwner" ShowInTaskbar="False" AllowDrop="True" Drop="DropFile">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="43" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <DataTemplate x:Key="CourseLine">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="185"/>
+                    <ColumnDefinition Width="74"/>
+                </Grid.ColumnDefinitions>
+                <Path x:Name="Arrow" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource Muted}" StrokeThickness="1.5"
+                      VerticalAlignment="Center" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+                <Border Grid.Column="1" Width="4" Height="23" CornerRadius="2" Background="{Binding Color}"/>
+                <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Ink}" Margin="8,0,14,0"/>
+                <TextBlock Grid.Column="3" Text="{Binding Days}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
+                <TextBlock Grid.Column="4" Text="{Binding Count}" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource Muted}" Margin="0,0,16,0"/>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Tag,RelativeSource={RelativeSource AncestorType=Button}}" Value="Open">
+                    <Setter TargetName="Arrow" Property="RenderTransform">
+                        <Setter.Value><RotateTransform Angle="90"/></Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="12,0,12,12">
+        <Grid DockPanel.Dock="Top" Height="48">
+            <TextBlock Text="学校课表" FontSize="16" VerticalAlignment="Center" FontWeight="SemiBold" Margin="6,0"/>
+            <Button IsCancel="True" Style="{StaticResource CloseButton}" HorizontalAlignment="Right"/>
+        </Grid>
+        <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="20,18,20,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel LastChildFill="False">
+                        <Button DockPanel.Dock="Right" Content="导入课表" x:Name="ImportButton" Click="Pick" Style="{StaticResource Primary}"/>
+                        <Button DockPanel.Dock="Right" Content="＋ 手动添加" Click="Manual" Margin="6,0,10,0"/>
+                        <Button DockPanel.Dock="Right" x:Name="ToolButton" Content="工具  ▾" Style="{StaticResource Quiet}" Click="ShowTools"/>
+                        <ComboBox x:Name="Terms" Width="195" FontWeight="SemiBold" AutomationProperties.Name="切换学期" SelectionChanged="SelectTerm"/>
+                        <Button Content="学期设置" Click="EditTerm" x:Name="EditButton" Style="{StaticResource Quiet}" Margin="6,0,0,0"/>
+                        <Button Content="＋ 学期" Click="NewTerm" ToolTip="添加学期" Style="{StaticResource Quiet}"/>
+                    </DockPanel>
+                    <Border x:Name="Tools" Visibility="Collapsed" Background="{DynamicResource Frame}" CornerRadius="8" Margin="0,12,0,0" Padding="5">
+                        <WrapPanel>
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource Quiet}"/>
+                            </WrapPanel.Resources>
+                            <Button Content="粘贴 CSV" Click="Paste"/>
+                            <Button Content="Excel 模板" Click="ExcelTemplate"/>
+                            <Button Content="CSV 模板" Click="TemplateFile"/>
+                            <Button Content="复制 AI 整理提示词" Click="Prompt"/>
+                            <Border Width="1" Height="16" Margin="10,0" Background="{DynamicResource Stroke}"/>
+                            <Button Content="调课与停课" x:Name="MoveButton" Click="Adjust"/>
+                            <Button Content="导出 ICS 日历" x:Name="ExportButton" Click="ExportCalendar"/>
+                        </WrapPanel>
+                    </Border>
+                    <DockPanel Margin="3,12,0,10">
+                        <Button x:Name="Jump" DockPanel.Dock="Right" Content="查看周历 →" Click="ToWeek" Style="{StaticResource Quiet}" Height="26"/>
+                        <TextBlock x:Name="Overview" Foreground="{DynamicResource Muted}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <Grid Margin="0,0,0,4">
+                        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Divider}"/>
+                        <CheckBox x:Name="ShowClasses" HorizontalAlignment="Right" VerticalAlignment="Center" Width="152"
+                                  Margin="0,0,6,0" Content="在周历显示课程" Click="Toggle"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="课程总览" Click="View" x:Name="ListTab" Style="{StaticResource SectionTab}" Width="92"/>
+                            <Button Content="导入记录" Click="View" x:Name="BatchesTab" Style="{StaticResource SectionTab}" Width="92" ToolTip="查看或撤销整批课程"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="Rows"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</Window>

@@ -1,8 +1,10 @@
 namespace CalendarCR;
 
-public sealed record Reminder(Schedule Task, bool IsStart)
+public sealed record Reminder(Schedule Task, bool IsStart, int Advance = 0)
 {
-    public string Message => IsStart ? $"现在开始  ·  {Task.Title}    {Task.TimeRange}"
+    public string Message => Task.Course is Lesson c
+        ? $"{(Advance>0 ? $"还有 {Advance} 分钟上课" : "现在上课")}  ·  {Task.Title}　{Task.TimeRange}　{c.Room}"
+        : IsStart ? $"现在开始  ·  {Task.Title}    {Task.TimeRange}"
         : $"时间到了  ·  {Task.Title}    可以记录实际投入了";
 }
 
@@ -26,11 +28,23 @@ public sealed class ReminderClock
         shown.RemoveWhere(k => k.Date < date);
         var results = new List<Reminder>();
         bool recent = previous != null && previous < now && now - previous.Value <= TimeSpan.FromMinutes(2);
-        foreach (var s in data.On(date))
+        var events=data.On(date);
+        if (date<DateOnly.MaxValue && now.Hour>=21)
+            events=events.Concat(data.On(date.AddDays(1)).Where(x=>x.Course!=null));
+        foreach (var s in events)
         {
             if (data.RecordFor(s) != null) continue;
-            var start = date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute);
+            var start = s.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.StartMinute);
             var end = start.AddMinutes(s.Duration);
+            if (data.TermFor(s) is Term term)
+            {
+                if (term.Lead<0) continue;
+                var alarm=start.AddMinutes(-term.Lead);
+                if (now>=alarm && now<start.AddMinutes(1) &&
+                    shown.Add((s.Id,s.Date,s.StartMinute,true)))
+                    results.Add(new Reminder(s,true,Math.Max(0,(int)Math.Ceiling((start-now).TotalMinutes))));
+                continue;
+            }
             if (start <= now && now < end && (!recent || start > previous || changed && now - start < TimeSpan.FromMinutes(1)) &&
                 shown.Add((s.Id, date, s.StartMinute, true)))
                 results.Add(new Reminder(s, true));

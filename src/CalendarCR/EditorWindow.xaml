@@ -1,30 +1,86 @@
 <Window x:Class="CalendarCR.EditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Style="{StaticResource WindowBase}" Title="新增日程" Width="460"
+    Style="{StaticResource WindowBase}" Title="新增日程" Width="478"
     WindowStartupLocation="CenterOwner" ResizeMode="NoResize" SizeToContent="Height"
     ShowInTaskbar="False" Background="{DynamicResource Surface}">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="50" ResizeBorderThickness="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="60" ResizeBorderThickness="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
-    <Border BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Padding="22,12,22,18">
+    <Window.Resources>
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="0,5,0,12"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Style.Triggers>
+                <Trigger Property="IsReadOnly" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+                    <Setter Property="Background" Value="{DynamicResource Surface}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="29"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        </Style>
+        <Style x:Key="SelectedTab" TargetType="Button" BasedOn="{StaticResource Tab}">
+            <Setter Property="Background" Value="{DynamicResource Surface}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+    <Border BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Padding="22,16,22,18">
         <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-                <Grid Margin="0,0,0,12">
+                <DockPanel Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Width="32" IsCancel="True"/>
+                    <Border x:Name="IconTile" Width="38" Height="38" CornerRadius="10" Margin="0,0,11,0"
+                            Background="{DynamicResource Tint}">
+                        <Grid Width="24" Height="24">
+                            <Path x:Name="CalendarIcon" Stroke="{DynamicResource AccentInk}" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M3,5 H21 V21 H3 Z M3,10 H21 M8,3 V7 M16,3 V7 M8,15 H12"/>
+                            <Path x:Name="CourseIcon" Stroke="{DynamicResource Gold}" StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M1,9 L12,4 23,9 12,14 Z M5,11 V17 Q12,22 19,17 V11 M22,10 V16"
+                                  Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
                     <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                               FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <Button Style="{StaticResource CloseButton}" Width="32" HorizontalAlignment="Right" IsCancel="True"/>
-                </Grid>
-                <UniformGrid x:Name="Tabs" Columns="2" Margin="0,0,0,16">
-                    <Button x:Name="PlanTab" Margin="0,0,3,0" Content="计划安排" Click="SwitchTab"/>
-                    <Button x:Name="RecordTab" Margin="3,0,0,0" Content="记录完成" Click="SwitchTab"/>
-                </UniformGrid>
+                               DockPanel.Dock="Left" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TermInfo" Margin="12,2,5,0" Style="{StaticResource Label}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <Border x:Name="Tabs" CornerRadius="8" Padding="3" Background="{DynamicResource Input}" Margin="0,0,0,15">
+                    <UniformGrid Columns="2">
+                        <Button x:Name="PlanTab" Content="计划安排" Click="SwitchTab"/>
+                        <Button x:Name="RecordTab" Content="记录完成" Click="SwitchTab"/>
+                    </UniformGrid>
+                </Border>
             </StackPanel>
-            <StackPanel DockPanel.Dock="Bottom">
-                <TextBlock x:Name="Feedback" MinHeight="26" Margin="0,8,0,5" Foreground="{DynamicResource Danger}"
-                           FontSize="13" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="65"/>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <TextBlock x:Name="Feedback" Foreground="{DynamicResource Danger}" FontSize="13"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="65">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="0,0,0,10"/>
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <DockPanel LastChildFill="False">
-                    <Button DockPanel.Dock="Left" x:Name="Delete" Content="删除" Foreground="{DynamicResource Danger}" Click="DeleteItem"/>
+                    <Button DockPanel.Dock="Left" x:Name="Delete" Content="删除" Foreground="{DynamicResource Danger}"
+                            Click="DeleteItem" Style="{StaticResource Quiet}"/>
                     <Button DockPanel.Dock="Right" x:Name="Save" Content="保存" MinWidth="88"
                             Click="SaveItem" Style="{StaticResource Primary}"/>
                     <Button DockPanel.Dock="Right" Content="取消" IsCancel="True" Margin="0,0,10,0"/>
@@ -33,32 +89,65 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <Grid>
                     <StackPanel x:Name="Plan">
-                        <TextBlock Text="标题"/>
-                        <TextBox x:Name="TitleInput" AutomationProperties.Name="标题"/>
-                        <TextBlock x:Name="DateLabel" Text="日期　年-月-日"/>
-                        <TextBox x:Name="DateInput" AutomationProperties.Name="日期"/>
-                        <UniformGrid Columns="2">
-                            <StackPanel Margin="0,0,8,0">
-                                <TextBlock Text="开始时间　时:分"/>
-                                <TextBox x:Name="TimeInput" AutomationProperties.Name="开始时间"/>
+                        <TextBlock x:Name="TitleLabel" Style="{StaticResource Label}" Text="标题"/>
+                        <TextBox x:Name="TitleInput" AutomationProperties.Name="标题" FontWeight="SemiBold" FontSize="15"/>
+                        <UniformGrid x:Name="LessonFields" Columns="2" Visibility="Collapsed">
+                            <StackPanel Margin="0,0,6,0">
+                                <TextBlock Style="{StaticResource Label}" Text="授课教师"/>
+                                <TextBox x:Name="TeacherInput" AutomationProperties.Name="授课教师"/>
                             </StackPanel>
-                            <StackPanel Margin="8,0,0,0">
-                                <TextBlock Text="持续分钟数"/>
-                                <TextBox x:Name="MinutesInput" AutomationProperties.Name="持续分钟数"/>
+                            <StackPanel Margin="6,0,0,0">
+                                <TextBlock Style="{StaticResource Label}" Text="上课地点"/>
+                                <TextBox x:Name="RoomInput" AutomationProperties.Name="上课地点"/>
                             </StackPanel>
                         </UniformGrid>
-                        <TextBlock Text="所属目标"/>
-                        <ComboBox x:Name="GoalInput" Margin="0,6,0,9" AutomationProperties.Name="所属目标"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock x:Name="DateLabel" Style="{StaticResource Label}" Text="日期"/>
+                                <TextBox x:Name="DateInput" AutomationProperties.Name="日期" ToolTip="年-月-日"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="4,0">
+                                <TextBlock Style="{StaticResource Label}" Text="开始时间"/>
+                                <TextBox x:Name="TimeInput" AutomationProperties.Name="开始时间"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                                <TextBlock Style="{StaticResource Label}" Text="时长（分钟）"/>
+                                <TextBox x:Name="MinutesInput" AutomationProperties.Name="持续分钟数"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="GoalLabel" Style="{StaticResource Label}" Text="所属目标"/>
+                        <ComboBox x:Name="GoalInput" Margin="0,5,0,12" AutomationProperties.Name="所属目标"/>
+                        <TextBlock Style="{StaticResource Label}" Text="时间块颜色"/>
+                        <DockPanel Margin="0,5,0,6">
+                            <Button DockPanel.Dock="Right" x:Name="DefaultColor" Content="默认" Style="{StaticResource Quiet}"
+                                    Click="ResetColor" ToolTip="跟随外观中的日程颜色"/>
+                            <Grid DockPanel.Dock="Right" Width="107" Margin="8,0,2,0">
+                                <TextBox x:Name="ColorInput" AutomationProperties.Name="自定义颜色"
+                                         FontSize="13" Padding="25,5,4,5" Margin="0" ToolTip="自定义颜色，如 #6794FA"/>
+                                <TextBlock x:Name="ColorHint" Style="{StaticResource Label}" Text="主题色"
+                                           Margin="27,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <Ellipse x:Name="ColorPreview" Width="12" Height="12" HorizontalAlignment="Left"
+                                         Margin="9,0,0,0" Stroke="{DynamicResource Stroke}" IsHitTestVisible="False"/>
+                            </Grid>
+                            <UniformGrid x:Name="ColorsPanel" Rows="1"/>
+                        </DockPanel>
                         <CheckBox x:Name="Repeat" Content="每周重复" Click="RepeatChanged"/>
                         <UniformGrid x:Name="Weekdays" Columns="7" Margin="-2,5,-2,0"/>
+                        <TextBlock x:Name="LockedNotice" Style="{StaticResource Label}" TextWrapping="Wrap"
+                                   Margin="0,6,0,0" Text="已记录完成。撤销记录后可修改标题和时间。"/>
                     </StackPanel>
                     <StackPanel x:Name="Actual" Visibility="Collapsed">
                         <Border CornerRadius="7" Padding="12" Background="{DynamicResource Tint}" Margin="0,0,0,14">
                             <TextBlock x:Name="RecordTitle" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"/>
                         </Border>
-                        <TextBlock Text="实际投入（分钟）"/>
+                        <TextBlock Style="{StaticResource Label}" Text="实际投入（分钟）"/>
                         <TextBox x:Name="ActualInput" AutomationProperties.Name="实际分钟数"/>
-                        <TextBlock Text="完成内容"/>
+                        <TextBlock Style="{StaticResource Label}" Text="完成内容"/>
                         <TextBox x:Name="NoteInput" Height="108" TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalAlignment="Top" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
                         <TextBlock Text="按任务当天统计。填写 0 分钟不会增加坚持天数。" FontSize="12" Foreground="{DynamicResource Muted}"/>

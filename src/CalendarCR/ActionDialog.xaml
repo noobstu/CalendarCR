@@ -6,20 +6,23 @@
         <WindowChrome CaptionHeight="50" ResizeBorderThickness="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
     <Border BorderThickness="1" BorderBrush="{DynamicResource Stroke}" Padding="22,14,22,20">
-        <StackPanel>
-            <Grid>
+        <DockPanel>
+            <Grid DockPanel.Dock="Top">
                 <TextBlock x:Name="Heading" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
                 <Button Style="{StaticResource CloseButton}" IsCancel="True" Width="30" HorizontalAlignment="Right"/>
             </Grid>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="265" Margin="0,14,0,4">
+            <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" MaxHeight="225" Margin="0,14,0,4">
                 <TextBlock x:Name="Summary" LineHeight="23" TextWrapping="Wrap"/>
             </ScrollViewer>
-            <ContentControl x:Name="Fields" Foreground="{DynamicResource Ink}"/>
-            <TextBlock x:Name="Error" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                 <Button x:Name="Back" Content="取消" IsCancel="True" Margin="0,0,8,0"/>
                 <Button x:Name="Confirm" MinWidth="84" Style="{StaticResource Primary}" Click="Accept"/>
             </StackPanel>
-        </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" x:Name="Error" Foreground="{DynamicResource Danger}" MaxHeight="68"
+                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ContentControl x:Name="Fields" Foreground="{DynamicResource Ink}"/>
+            </ScrollViewer>
+        </DockPanel>
     </Border>
 </Window>

@@ -11,6 +11,7 @@ public partial class ActionDialog : Window
     public ActionDialog(string title, string summary, string confirm, bool danger = false, UIElement? fields = null)
     {
         InitializeComponent();
+        MaxHeight = Math.Max(380, SystemParameters.WorkArea.Height-40);
         Transitions.OnOpen(this);
         Title = Heading.Text = title;
         Summary.Text = summary;
@@ -51,6 +52,15 @@ public partial class ActionDialog : Window
 public sealed record GoalChoice(Guid? Id, string Label)
 {
     public override string ToString() => Label;
+    public static void FillInherited(ComboBox picker, CalendarData data, Guid? selected, string label, bool inherit)
+    {
+        Fill(picker, data, selected);
+        var choice = picker.SelectedItem;
+        picker.ItemsSource = picker.Items.Cast<GoalChoice>().Prepend(new GoalChoice(null, label)).ToArray();
+        if (inherit) picker.SelectedIndex = 0;
+        else picker.SelectedItem = choice;
+    }
+
     public static void Fill(ComboBox picker, CalendarData data, Guid? selected, string empty = "未归类",
         Guid? exclude = null, bool allowArchived = false)
     {

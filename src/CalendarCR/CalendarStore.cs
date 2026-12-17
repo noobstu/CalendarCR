@@ -95,7 +95,7 @@ public sealed class CalendarStore(string directory)
                 return "文件已被其他窗口修改，请重新打开程序再编辑。";
             var bytes = JsonSerializer.SerializeToUtf8Bytes(next, Options);
             LastBackup = null;
-            if ((legacy || restore) && current != null)
+            if ((legacy || restore || Data.Version < next.Version) && current != null)
             {
                 string kind = restore ? "before-restore" : "before-upgrade";
                 LastBackup = Path.Combine(directory, $"{kind}-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");

@@ -52,6 +52,7 @@
                 <local:AppearancePanel x:Name="Look" Visibility="Collapsed"/>
                 <ScrollViewer x:Name="DataPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="19,0,19,14">
+                        <Button x:Name="OpenCourses" Content="课表导入与学期管理" Margin="0,0,0,15"/>
                         <TextBlock Text="备份与恢复" Style="{StaticResource Section}"/>
                         <Border Background="{DynamicResource Input}" Padding="14" Margin="0,6,0,16" CornerRadius="8">
                             <StackPanel>
@@ -59,7 +60,7 @@
                                 <TextBlock Text="仅保存在本机" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,5,0,0"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Style="{StaticResource Explanation}" Text="JSON 备份包含日程、目标、笔记、提醒与动效设置。外观、显示时段和启动选项单独保存在本机。"/>
+                        <TextBlock Style="{StaticResource Explanation}" Text="JSON 备份包含课表、学期、日程、目标、笔记、提醒与动效设置。外观、显示时段和启动选项单独保存在本机。"/>
                         <Button x:Name="Export" Content="导出日历备份" Style="{StaticResource Primary}" Margin="0,4,0,12"/>
                         <Button x:Name="Import" Content="从备份恢复" Margin="0,0,0,12"/>
                         <TextBlock Style="{StaticResource Explanation}" Text="恢复前可以预览内容。确认替换时会自动备份原文件。"/>

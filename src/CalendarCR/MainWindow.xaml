@@ -63,6 +63,13 @@
                     <TextBlock Text="周历" HorizontalAlignment="Center" Margin="0,5,0,0"/>
                 </StackPanel>
             </Button>
+            <Button x:Name="School" DockPanel.Dock="Top" Style="{StaticResource RailButton}" Click="OpenSchool"
+                    ToolTip="课表与学期" AutomationProperties.Name="课表与学期" IsEnabled="{Binding IsEnabled,ElementName=Add}">
+                <StackPanel>
+                    <Path Style="{StaticResource RailIcon}" Data="M1,7 L10,2 L19,7 L10,12 Z M4,9 V14 Q10,19 16,14 V9 M19,7 V14"/>
+                    <TextBlock Text="课表" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Button>
             <Button x:Name="Goals" DockPanel.Dock="Top" Style="{StaticResource RailButton}" Click="Review"
                     ToolTip="目标与回顾" AutomationProperties.Name="目标与回顾">
                 <StackPanel>
@@ -89,23 +96,33 @@
             <Border x:Name="CalendarPane" BorderBrush="{DynamicResource Divider}" BorderThickness="1"
                     Background="{DynamicResource Surface}" CornerRadius="11">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Height="64" Margin="20,0,18,0">
+                    <Grid DockPanel.Dock="Top" Height="62" Margin="18,0,16,0" SizeChanged="FitToolbar">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="MonthLabel" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <Border CornerRadius="5" Background="{DynamicResource Input}" Margin="10,0,14,0" Padding="9,4">
-                                <TextBlock x:Name="WeekLabel" FontSize="12" Foreground="{DynamicResource Muted}"/>
-                            </Border>
+                            <TextBlock x:Name="MonthLabel" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="WeekLabel" FontSize="13" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="11,3,12,0"/>
                             <Button x:Name="Previous" Style="{StaticResource Quiet}" Width="30" Click="PreviousWeek"
                                     ToolTip="上一周" AutomationProperties.Name="上一周">
                                 <Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6"/>
                             </Button>
-                            <Button x:Name="ThisWeek" Margin="3,0" Content="本周" ToolTip="回到本周" Click="CurrentWeek"/>
+                            <Button x:Name="ThisWeek" Margin="2,0" BorderThickness="0" Padding="12,0" Height="30" Content="本周" ToolTip="回到本周" Click="CurrentWeek"/>
                             <Button x:Name="Next" Style="{StaticResource Quiet}" Width="30" Click="NextWeek"
                                     ToolTip="下一周" AutomationProperties.Name="下一周">
                                 <Path Data="M0,0 L5,5 L0,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6"/>
                             </Button>
                         </StackPanel>
-                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button x:Name="RangeButton" Click="ToggleRange" Style="{StaticResource Quiet}" Margin="0,0,10,0"
+                                AutomationProperties.Name="显示时段">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M1,8 A7,7 0 1 1 15,8 A7,7 0 1 1 1,8 M8,4 V8 L11,10" Stroke="{DynamicResource Muted}"
+                                      StrokeThickness="1.4" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="RangeText" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="Pending" Click="Review" Height="34" Padding="11,0,9,0" Margin="0,0,12,0"
                                 Visibility="Collapsed" Background="{DynamicResource GoldWash}" BorderThickness="0"
                                 Foreground="{DynamicResource Gold}" ToolTip="查看本周已结束、尚未记录的安排">
@@ -129,12 +146,10 @@
                         </Button>
                         </StackPanel>
                     </Grid>
-                    <Border DockPanel.Dock="Bottom" Height="48" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+                    <Border x:Name="RangePanel" DockPanel.Dock="Top" Visibility="Collapsed" MinHeight="46" Padding="0,0,0,8">
                         <DockPanel Margin="16,0">
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="M1,8 A7,7 0 1 1 15,8 A7,7 0 1 1 1,8 M8,4 V8 L11,10" Stroke="{DynamicResource Muted}"
-                                      StrokeThickness="1.4" VerticalAlignment="Center"/>
-                                <TextBlock Text="显示时段" FontSize="13" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="7,0,12,0"/>
+                                <TextBlock Text="显示时段" FontSize="13" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <ComboBox x:Name="StartInput" Style="{StaticResource TimeInput}" AutomationProperties.Name="显示开始时间"/>
                                 <TextBlock Text="–" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="7,0"/>
                                 <ComboBox x:Name="EndInput" Style="{StaticResource TimeInput}" AutomationProperties.Name="显示结束时间"/>
@@ -142,12 +157,16 @@
                                         Foreground="{DynamicResource AccentInk}" Margin="9,0,6,0"/>
                                 <Button x:Name="AllDay" Style="{StaticResource Quiet}" Click="ToggleFullDay" Height="30" Content="查看全天"/>
                             </StackPanel>
-                            <TextBlock x:Name="Status" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"
-                                       TextAlignment="Right" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                            <TextBlock x:Name="RangeError" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       TextAlignment="Right" TextWrapping="Wrap" Foreground="{DynamicResource Danger}"/>
                         </DockPanel>
                     </Border>
+                    <Button x:Name="StatusButton" DockPanel.Dock="Bottom" Style="{StaticResource Quiet}" HorizontalAlignment="Right"
+                            Height="26" Margin="8,0,8,4" Visibility="Collapsed" Click="ShowHidden">
+                        <TextBlock x:Name="Status" FontSize="12" Foreground="{DynamicResource AccentInk}"/>
+                    </Button>
                     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1">
-                        <Grid Height="52">
+                        <Grid Height="46">
                             <Grid x:Name="ClockIcon" Width="70" HorizontalAlignment="Left">
                                 <Path Data="M1,3 H16 V16 H1 Z M1,7 H16 M5,1 V5 M12,1 V5" Stroke="{DynamicResource Muted}"
                                       HorizontalAlignment="Center" VerticalAlignment="Center" StrokeThickness="1.4"/>

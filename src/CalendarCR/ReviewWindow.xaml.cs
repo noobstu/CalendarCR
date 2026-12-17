@@ -13,24 +13,30 @@ public partial class ReviewWindow : Window
     private Guid? goalId;
     private ReviewPage page;
     private readonly HashSet<Guid> selected = [];
-    public DateOnly Monday { get; private set; }
+    private DateOnly focusDate;
+    private bool singleDay;
+    public DateOnly Monday => Schedule.Monday(focusDate);
+    private bool HasPeriod => page is ReviewPage.Week or ReviewPage.Pending;
+    private static readonly DateOnly LastSunday = DateOnly.MaxValue.AddDays(-(int)DateOnly.MaxValue.DayOfWeek);
 
     public ReviewWindow(CalendarStore store, DateOnly monday, ReviewPage page)
     {
         InitializeComponent();
         Transitions.OnOpen(this);
         this.store = store;
-        Monday = monday;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        focusDate = monday == Schedule.Monday(today) ? today : monday;
         this.page = page;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        foreach (var name in new[] { "本周安排", "待记录", "全部记录", "全部计划", "批量修改" })
+        foreach (var name in new[] { "安排", "待记录", "全部记录", "全部计划", "批量修改" })
         {
-            var button = new Button { Content = name, Margin = new Thickness(2,0,2,0), Padding = new Thickness(1) };
+            var button = new Button { Content = name, Style = (Style)FindResource("SectionTab") };
             button.Click += (_, _) =>
             {
                 var previous = this.page;
                 this.page = (ReviewPage)Pages.Children.IndexOf(button);
+                if (this.page == previous) return;
                 selected.Clear();
                 Render();
                 Transitions.Enter(Rows, Math.Sign(this.page - previous) * 14);
@@ -61,54 +67,81 @@ public partial class ReviewWindow : Window
         var selectedGoal = Data.Goals.FirstOrDefault(x => x.Id == goalId);
         Manage.Visibility = selectedGoal == null ? Visibility.Collapsed : Visibility.Visible;
         Archive.Content = selectedGoal?.Archived == true ? "取消归档" : "归档";
-        Selected.Text = goalId == null ? "全部目标" : Data.PathOf(goalId);
-        Selected.ToolTip = Selected.Text;
-        Period.Text = $"{Monday:yyyy.MM.dd} – {Monday.AddDays(6):MM.dd}";
-        Prev.IsEnabled = Monday.DayNumber >= 7;
-        Next.IsEnabled = Monday.DayNumber <= DateOnly.MaxValue.DayNumber - 13;
-        WeekStats.Text = Data.Stats(goalId, Monday).ToString();
+        Selected.Text = selectedGoal?.Name ?? "全部目标";
+        Selected.ToolTip = goalId == null ? "包含所有日程和未归类安排" : Data.PathOf(goalId);
+        RenderPeriod();
         AllStats.Text = Data.Stats(goalId).ToString();
-        var week = Data.Week(Monday);
-        var pending = week.Where(s => Data.Under(s.GoalId, goalId) && MainWindow.IsDue(s, Data)).ToArray();
+        var period = singleDay ? Data.On(focusDate).ToArray() : Data.Week(Monday);
+        var pending = period.Where(s => Data.Under(s.GoalId, goalId) && MainWindow.IsDue(s, Data)).ToArray();
         var pendingTab = (Button)Pages.Children[(int)ReviewPage.Pending];
         pendingTab.Visibility = pending.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         pendingTab.Content = $"待记录 {pending.Length}";
         Pages.Columns = pending.Length > 0 ? 5 : 4;
         if (pending.Length == 0 && page == ReviewPage.Pending) page = ReviewPage.Week;
         for (int i = 0; i < Pages.Children.Count; i++)
-            ((Button)Pages.Children[i]).Style = (Style)FindResource(i == (int)page ? "Primary" : "Quiet");
-        pendingTab.SetResourceReference(BackgroundProperty, page == ReviewPage.Pending ? "Gold" : "GoldWash");
-        pendingTab.SetResourceReference(ForegroundProperty, page == ReviewPage.Pending ? "Surface" : "Gold");
+            ((Button)Pages.Children[i]).Tag = i == (int)page ? "Active" : null;
+        pendingTab.SetResourceReference(ForegroundProperty, "Gold");
         BatchBar.Visibility = page == ReviewPage.Batch ? Visibility.Visible : Visibility.Collapsed;
         Help.Text = page switch
         {
-            ReviewPage.Pending => "本周已结束且未记录的日程。可切换周次补记。",
-            ReviewPage.History => "全部日期的实际记录。点击可修改或撤销。",
-            ReviewPage.Plans => "包含所有单次安排和重复规则。点击规则可查看生效周。",
-            ReviewPage.Batch => "选择独立日程，可跨日期修改。已完成的日程会在预览中跳过。",
-            _ => "包含子项目。点击日程可编辑计划、记录实际投入。"
+            ReviewPage.Plans => "点击重复规则可查看首次安排。",
+            ReviewPage.Batch => "可跨日期选择独立日程，已完成的安排会跳过。",
+            _ => ""
         };
+        Help.Visibility = Help.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Rows.Children.Clear();
         ListScroll.ScrollToTop();
-        var byId = Data.Items.ToDictionary(x => x.Id);
         IEnumerable<Schedule> rows = page switch
         {
-            ReviewPage.History => Data.History(goalId).OrderByDescending(r => r.Date)
-                .Select(r => byId[r.TaskId] with { Date = r.Date }),
-            ReviewPage.Batch => Data.Items.Where(s => s.SeriesId == null).OrderBy(s => s.Date).ThenBy(s => s.StartMinute),
+            ReviewPage.History => HistoryRows(),
+            ReviewPage.Batch => Data.Items.Where(s => s.SeriesId == null && s.Course == null).OrderBy(s => s.Date).ThenBy(s => s.StartMinute),
             ReviewPage.Plans => Data.Items.Select(s => (Item: s, First: s.FirstOccurrence()))
                 .Where(x => x.First != null).Select(x => x.Item with { Date = x.First!.Value })
                 .OrderByDescending(s => s.Date),
             ReviewPage.Pending => pending,
-            _ => week
+            _ => period
         };
         foreach (var row in rows.Where(x => Data.Under(x.GoalId, goalId))) AddTask(row);
         if (Rows.Children.Count == 0) Rows.Children.Add(new TextBlock
         {
-            Text = page == ReviewPage.Pending ? "本周没有待记录的安排" : "这里还没有日程",
+            Text = page switch
+            {
+                ReviewPage.History => "还没有完成记录",
+                ReviewPage.Batch => "没有可选择的独立日程",
+                ReviewPage.Week => singleDay ? "当天没有安排" : "本周没有安排",
+                _ => "还没有日程"
+            },
             Foreground = ColorOf("Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0,32,0,0)
         });
         UpdateCount();
+    }
+
+    private IEnumerable<Schedule> HistoryRows()
+    {
+        var byId = Data.Items.ToDictionary(x => x.Id);
+        return Data.History(goalId).OrderByDescending(r => r.Date)
+            .Select(r => byId[r.TaskId] with { Date = r.Date });
+    }
+
+    private static string Weekday(DateOnly date) => "周" + "一二三四五六日"[date.DayNumber % 7];
+
+    private void RenderPeriod()
+    {
+        PeriodBar.Visibility = PeriodStats.Visibility = HasPeriod ? Visibility.Visible : Visibility.Collapsed;
+        if (!HasPeriod) return;
+        WeekMode.Tag = singleDay ? null : "Active";
+        DayMode.Tag = singleDay ? "Active" : null;
+        var sunday = Monday.AddDays(6);
+        Period.Text = singleDay ? $"{focusDate:yyyy.MM.dd}   {Weekday(focusDate)}"
+            : Monday.Year == sunday.Year ? $"{Monday:yyyy.MM.dd} – {sunday:MM.dd}"
+            : $"{Monday:yyyy.MM.dd} – {sunday:yyyy.MM.dd}";
+        Prev.ToolTip = singleDay ? "前一天" : "上一周";
+        Next.ToolTip = singleDay ? "后一天" : "下一周";
+        Prev.IsEnabled = singleDay ? focusDate > DateOnly.MinValue : Monday > DateOnly.MinValue;
+        Next.IsEnabled = (singleDay ? focusDate : sunday) < LastSunday;
+        PeriodLabel.Text = singleDay ? "当日投入" : "本周投入";
+        WeekStats.Text = singleDay ? $"{Data.Stats(goalId, focusDate, singleDay: true).Minutes} 分钟"
+            : Data.Stats(goalId, Monday).ToString();
     }
 
     private void AddNode(Goal? node, int depth)
@@ -141,39 +174,58 @@ public partial class ReviewWindow : Window
     private void AddTask(Schedule task)
     {
         var entry = Data.RecordFor(task);
-        var panel = new StackPanel();
-        string prefix = task.SeriesId != null ? "↻  " : "";
-        panel.Children.Add(new TextBlock { Text = $"{prefix}{task.Title}   ·   {task.Date:yyyy-MM-dd}  {task.TimeRange}",
-            Foreground = ColorOf("Ink"), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        string detail = Data.PathOf(task.GoalId);
+        var details = new List<string>();
+        if (task.Course is Lesson lesson)
+            details.Add(string.IsNullOrWhiteSpace(lesson.Room) ? "课程" : $"课程　{lesson.Room}");
+        if (task.GoalId != null && task.GoalId != goalId) details.Add(Data.PathOf(task.GoalId));
         if (page == ReviewPage.Plans && task.Weekdays != 0)
-            detail += "   每周" + Change.Days(task.Weekdays) + (task.StopBefore == null ? "" : $"，{task.StopBefore:yyyy-MM-dd} 起停止");
-        else if (entry != null) detail += $"   ✓ 实际 {entry.Minutes} 分钟　{entry.Note}";
-        else if (MainWindow.IsDue(task, Data)) detail += "   ·   待记录";
-        panel.Children.Add(new TextBlock { Text = detail, FontSize = 12, TextWrapping = TextWrapping.Wrap,
-            Foreground = ColorOf(entry == null ? "Muted" : "EventEdge"), Margin = new Thickness(0,4,0,0) });
+            details.Add("每周" + Change.Days(task.Weekdays) + (task.StopBefore == null ? "" : $"，{task.StopBefore:yyyy-MM-dd} 起停止"));
+        else if (entry != null)
+        {
+            details.Add($"✓ 实际 {entry.Minutes} 分钟");
+            if (entry.Note.Length > 0) details.Add(entry.Note);
+        }
+        else if (MainWindow.IsDue(task, Data)) details.Add("待记录");
+
+        var color = task.Course?.Color ?? task.BlockColor;
+        var row = new
+        {
+            Time = task.TimeRange,
+            Date = !HasPeriod ? $"{task.Date:yyyy.MM.dd}" : singleDay ? "" : $"{task.Date:MM.dd}   {Weekday(task.Date)}",
+            Color = color == null ? ColorOf("EventEdge") : new SolidColorBrush(ThemePalette.Parse(color)),
+            Name = (task.SeriesId != null ? "↻  " : "") + task.Title,
+            Detail = string.Join("   ·   ", details)
+        };
         var line = new DockPanel();
         var action = new Button { Content = page == ReviewPage.Batch ? (selected.Contains(task.Id) ? "已选" : "选择")
-            : page is ReviewPage.Pending or ReviewPage.History ? "记录" : "查看", Padding = new Thickness(10,0,10,0),
+            : page is ReviewPage.Pending or ReviewPage.History ? "记录" : "查看", Style = (Style)FindResource("Quiet"),
             Margin = new Thickness(8,0,0,0) };
         DockPanel.SetDock(action, Dock.Right);
         line.Children.Add(action);
-        line.Children.Add(panel);
-        var card = new Border { Child = line, Background = ColorOf(page == ReviewPage.Batch && selected.Contains(task.Id) ? "Tint" : "Input"), CornerRadius = new CornerRadius(7),
-            Cursor = System.Windows.Input.Cursors.Hand, Padding = new Thickness(12,9,12,9), Margin = new Thickness(0,0,4,7) };
+        line.Children.Add(new ContentPresenter
+        {
+            Content = row, ContentTemplate = (DataTemplate)FindResource("TaskLine"),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = new TextBlock { Text = $"{row.Name}\n{row.Detail}".TrimEnd(), MaxWidth = 400, TextWrapping = TextWrapping.Wrap }
+        });
+        var card = new Border
+        {
+            Child = line, Style = (Style)FindResource("RowCard"),
+            Tag = selected.Contains(task.Id) ? "Selected" : null
+        };
         void Open()
         {
             if (page == ReviewPage.Batch)
             {
                 if (!selected.Add(task.Id)) selected.Remove(task.Id);
                 action.Content = selected.Contains(task.Id) ? "已选" : "选择";
-                card.Background = ColorOf(selected.Contains(task.Id) ? "Tint" : "Input");
+                card.Tag = selected.Contains(task.Id) ? "Selected" : null;
                 UpdateCount();
                 return;
             }
             if (page == ReviewPage.Plans && task.Weekdays != 0)
             {
-                Monday = Schedule.Monday(task.Date);
+                focusDate = task.Date;
                 page = ReviewPage.Week;
                 Render();
                 return;
@@ -183,13 +235,30 @@ public partial class ReviewWindow : Window
             if (editor.ShowDialog() == true) Render();
         }
         action.Click += (_, _) => Open();
-        panel.MouseLeftButtonUp += (_, _) => Open();
+        card.MouseLeftButtonUp += (_, _) => Open();
         Rows.Children.Add(card);
+    }
+
+    private void ChangeMode(object sender, RoutedEventArgs e)
+    {
+        bool byDay = sender == DayMode;
+        if (singleDay == byDay) return;
+        singleDay = byDay;
+        Render();
+        Transitions.Enter(Rows, y: 6);
+    }
+
+    private void GoToToday(object sender, RoutedEventArgs e)
+    {
+        singleDay = true;
+        focusDate = DateOnly.FromDateTime(DateTime.Today);
+        Render();
+        Transitions.Enter(Rows, y: 6);
     }
 
     private void ChangeWeek(object sender, RoutedEventArgs e)
     {
-        Monday = Monday.AddDays(sender == Prev ? -7 : 7);
+        focusDate = focusDate.AddDays((sender == Prev ? -1 : 1) * (singleDay ? 1 : 7));
         Render();
         Transitions.Enter(Rows, sender == Prev ? -14 : 14);
     }

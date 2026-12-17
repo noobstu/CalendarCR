@@ -4,7 +4,7 @@
     VerticalAlignment="Top" ClipToBounds="True" Padding="0" Cursor="Hand">
     <Button.Template>
         <ControlTemplate TargetType="Button">
-            <Border Background="{DynamicResource Event}" BorderBrush="{DynamicResource EventEdge}" BorderThickness="3,0,0,0"
+            <Border Background="{DynamicResource Event}" BorderBrush="{DynamicResource EventStripe}" BorderThickness="3,0,0,0"
                     CornerRadius="5" Padding="4,0" ClipToBounds="True" x:Name="Card">
                 <Grid>
                     <Border Background="{DynamicResource Surface}" Height="1" VerticalAlignment="Top" Margin="-4,0"/>
@@ -28,6 +28,7 @@
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                 <TextBlock x:Name="Range" Foreground="{DynamicResource EventEdge}" FontSize="12"/>
             </Viewbox>
+            <TextBlock x:Name="Room" FontSize="12" Foreground="{DynamicResource EventInk}" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
     </Grid>
 </Button>

@@ -44,6 +44,18 @@ public sealed record ThemePalette(string Id, string Name, string Frame, string S
         return fallback;
     }
 
+    public static void ApplyBlockColor(FrameworkElement block, string hex)
+    {
+        var background = ((SolidColorBrush)Application.Current.FindResource("Surface")).Color;
+        var ink = ((SolidColorBrush)Application.Current.FindResource("Ink")).Color;
+        var color = Parse(hex);
+        var fill = Mix(background, color, 0.20);
+        block.Resources["Event"] = new SolidColorBrush(fill);
+        block.Resources["EventStripe"] = new SolidColorBrush(color);
+        block.Resources["EventEdge"] = new SolidColorBrush(Readable(color, fill, ink));
+        block.Resources["EventInk"] = new SolidColorBrush(Readable(Mix(color, ink, 0.55), fill, ink));
+    }
+
     public void Apply(Appearance value)
     {
         var resources = Application.Current.Resources;
@@ -74,8 +86,15 @@ public sealed record ThemePalette(string Id, string Name, string Frame, string S
         Set("AccentInk", Readable(accent, surface, ink));
         Set("Tint", Mix(surface, accent, 0.16));
         Set("Today", Color.FromArgb(30, accent.R, accent.G, accent.B));
-        Set("Weekend", value.Weekends ? Color.FromArgb(7, ink.R, ink.G, ink.B) : Colors.Transparent);
+        var weekend = Parse(Dark ? "#C2A4FA" : "#7646A7");
+        var header = Mix(surface, weekend, Dark ? 0.14 : 0.10);
+        byte opacity = (byte)(value.Background != null && value.Opacity > 0 ? 44 : Dark ? 26 : 20);
+        Set("Weekend", value.Weekends ? Color.FromArgb(opacity, weekend.R, weekend.G, weekend.B) : Colors.Transparent);
+        Set("WeekendHeader", header);
+        Set("WeekendInk", Readable(weekend, header, ink));
+        Set("WeekendLine", Mix(surface, weekend, 0.50));
         Set("Event", eventBase);
+        Set("EventStripe", schedule);
         Set("EventEdge", Readable(schedule, eventBase, ink));
         Set("EventInk", Readable(Mix(schedule, ink, 0.50), eventBase, ink));
         Set("Hover", Mix(surface, accent, 0.24));

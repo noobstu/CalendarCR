@@ -25,7 +25,15 @@ public partial class MainWindow
     }
 
     internal static bool IsDue(Schedule s, CalendarData data) =>
-        s.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute) <= DateTime.Now && data.RecordFor(s) == null;
+        data.NeedsRecord(s) && s.Date.ToDateTime(TimeOnly.MinValue).AddMinutes(s.EndMinute) <= DateTime.Now && data.RecordFor(s) == null;
+
+    private void OpenSchool(object sender, RoutedEventArgs e)
+    {
+        if (!Add.IsEnabled) return;
+        var school = new SchoolWindow(store,monday) { Owner=this };
+        school.ShowDialog();
+        ShowWeek(school.Monday);
+    }
 
     private void Celebrate(CalendarData before)
     {
@@ -85,7 +93,7 @@ public partial class MainWindow
         Settings.BackgroundMode.IsChecked = RunInBackground;
         Settings.Alerts.IsChecked = store.Data.Reminders;
         Settings.Animations.IsChecked = Transitions.Enabled = store.Data.Motion;
-        Settings.Export.IsEnabled = Settings.Alerts.IsEnabled = Settings.Animations.IsEnabled = Add.IsEnabled;
+        Settings.OpenCourses.IsEnabled = Settings.Export.IsEnabled = Settings.Alerts.IsEnabled = Settings.Animations.IsEnabled = Add.IsEnabled;
         Settings.DataSummary.Text = Summary(store.Data);
         BackgroundHint.Visibility = RunInBackground ? Visibility.Visible : Visibility.Collapsed;
         if (!store.Data.Reminders) toast?.Close();
@@ -106,7 +114,8 @@ public partial class MainWindow
     }
 
     private static string Summary(CalendarData d) =>
-        $"单次与例外 {d.Items.Count(x => x.Weekdays == 0)} 项，重复规则 {d.Items.Count(x => x.Weekdays != 0)} 条\n" +
+        $"个人单次与例外 {d.Items.Count(x => x.Weekdays == 0 && x.Course == null)} 项，重复规则 {d.Items.Count(x => x.Weekdays != 0)} 条\n" +
+        $"学期 {d.Terms.Length} 个，课程 {d.Items.Count(s=>s.Course!=null)} 次\n" +
         $"目标 {d.Goals.Length} 个，完成 {d.Records.Length} 次　{d.Stats()}";
 
     private void ExportBackup(object sender, RoutedEventArgs e)

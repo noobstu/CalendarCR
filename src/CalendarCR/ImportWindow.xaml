@@ -1,0 +1,68 @@
+<Window x:Class="CalendarCR.ImportWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource WindowBase}" Title="预览课表" Width="1060" Height="730"
+    MinWidth="780" MinHeight="500" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="43" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Margin="14,0,14,14">
+        <Grid DockPanel.Dock="Top" Height="50">
+            <TextBlock Text="导入预览" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0"/>
+            <Button Style="{StaticResource CloseButton}" IsCancel="True" HorizontalAlignment="Right"/>
+        </Grid>
+        <Border DockPanel.Dock="Bottom" CornerRadius="10" Background="{DynamicResource Surface}" Padding="16,10" Margin="0,10,0,0">
+            <DockPanel>
+                <Button x:Name="Confirm" DockPanel.Dock="Right" Content="确认导入" Style="{StaticResource Primary}" Click="Accept"/>
+                <Button DockPanel.Dock="Right" Content="取消" IsCancel="True" Margin="8,0,10,0"/>
+                <TextBlock x:Name="Summary" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Left" Width="263" CornerRadius="10" Background="{DynamicResource Surface}" Margin="0,0,10,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16,14">
+                    <TextBlock x:Name="TermTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TermDetail" Margin="0,6,0,14" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="SheetOptions">
+                        <TextBlock Text="工作表" FontSize="13"/>
+                        <ComboBox x:Name="Sheet" Margin="0,6,0,12"/>
+                        <Button x:Name="Mapping" Content="匹配表头与字段" Click="MapColumns"/>
+                        <CheckBox x:Name="Remember" Content="记住这组表头的匹配" IsChecked="True"/>
+                    </StackPanel>
+                    <TextBlock Text="本批次目标" FontSize="13" Margin="0,8,0,6"/>
+                    <ComboBox x:Name="GoalInput" Margin="0,0,0,6"/>
+                    <TextBlock Text="另选目标会将本批课次设为例外。" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="Combine" Content="合并相邻的同一门课"/>
+                    <TextBlock Text="合并间隔不超过 30 分钟，且课程资料相同的连堂安排。" TextWrapping="Wrap"
+                               FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,12"/>
+                    <CheckBox x:Name="Skip" Content="跳过冲突，只导入其余课次" Visibility="Collapsed"/>
+                    <CheckBox x:Name="Verified" Content="已核对备注及识别结果" Visibility="Collapsed"/>
+                    <Button Content="添加一条课程" Click="AddRow" Margin="0,15,0,8"/>
+                    <TextBlock x:Name="Alert" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Gold}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="15">
+            <DockPanel>
+                <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="0,0,0,12">
+                    <Button x:Name="ListTab" Content="明细" Click="Switch" Margin="2,0"/>
+                    <Button x:Name="WeekTab" Content="按周预览" Click="Switch" Margin="2,0"/>
+                    <Button x:Name="IssuesTab" Content="核对" Click="Switch" Margin="2,0"/>
+                </UniformGrid>
+                <Grid ClipToBounds="True">
+                    <ScrollViewer x:Name="ListPane" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="Rows"/>
+                    </ScrollViewer>
+                    <DockPanel x:Name="WeekPane" Visibility="Collapsed">
+                        <ComboBox DockPanel.Dock="Top" x:Name="WeekChoice" Margin="0,0,0,12"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <UniformGrid x:Name="DayColumns" Columns="7" VerticalAlignment="Top"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                    <TextBox x:Name="Issues" IsReadOnly="True" VerticalContentAlignment="Top" FontSize="13" Margin="0"
+                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</Window>

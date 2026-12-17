@@ -63,6 +63,8 @@ public sealed record Change(CalendarData Next, string Preview, string? Error)
         }
         if (replacement != null)
         {
+            if (replacement.Course is { GoalOverride: false })
+                replacement = replacement with { GoalId = data.InheritedGoal(replacement) };
             if (replacement.Weekdays != 0 && replacement.SeriesId == null)
                 replacement = replacement with { SeriesId = Guid.NewGuid() };
             rows.Add(replacement);
@@ -85,7 +87,7 @@ public sealed record Change(CalendarData Next, string Preview, string? Error)
         return new(next, $"{scope}\n{previousText}{change}{protectedText}", next.Validate());
     }
 
-    private static Schedule Single(Schedule row, DateOnly date) => row with
+    internal static Schedule Single(Schedule row, DateOnly date) => row with
     {
         Id = Guid.NewGuid(), Date = date, Weekdays = 0, StopBefore = null, Excluded = null
     };
@@ -102,7 +104,7 @@ public sealed record Change(CalendarData Next, string Preview, string? Error)
         foreach (var row in data.Items)
         {
             if (!selected.Contains(row.Id)) { rows.Add(row); continue; }
-            if (row.SeriesId != null || data.RecordFor(row) != null)
+            if (row.SeriesId != null || row.Course != null || data.RecordFor(row) != null)
             {
                 rows.Add(row);
                 lines.Add($"跳过　{row.Date:yyyy-MM-dd}　{row.Title}（已完成或重复安排）");

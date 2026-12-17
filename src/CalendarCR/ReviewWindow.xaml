@@ -5,14 +5,67 @@
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="44" ResizeBorderThickness="5" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="PeriodMode" TargetType="Button" BasedOn="{StaticResource Quiet}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Width" Value="56"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Active">
+                    <Setter Property="Background" Value="{DynamicResource Input}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RowCard" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Divider}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="6,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Input}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="Selected">
+                    <Setter Property="Background" Value="{DynamicResource Tint}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="TaskLine">
+            <DockPanel VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Left" Width="99" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Time}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="Date" Text="{Binding Date}" FontSize="12" Margin="0,4,0,0" Foreground="{DynamicResource Muted}"/>
+                </StackPanel>
+                <Border DockPanel.Dock="Left" Width="3" Background="{Binding Color}" Height="30" CornerRadius="2" Margin="0,0,12,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="Detail" Text="{Binding Detail}" FontSize="12" Margin="0,4,0,0"
+                               Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Date}" Value="">
+                    <Setter TargetName="Date" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Detail}" Value="">
+                    <Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
     <DockPanel Margin="12,0,12,12">
         <Grid DockPanel.Dock="Top" Height="48">
             <TextBlock Text="目标与回顾" Margin="6,0" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
             <Button IsCancel="True" HorizontalAlignment="Right" Style="{StaticResource CloseButton}"/>
         </Grid>
-        <Border DockPanel.Dock="Left" Width="208" Background="{DynamicResource Surface}" CornerRadius="10" Padding="11">
+        <Border DockPanel.Dock="Left" Width="200" Background="{DynamicResource Surface}" CornerRadius="10" Padding="10,12">
             <DockPanel>
-                <Button DockPanel.Dock="Top" Style="{StaticResource Primary}" Content="＋  新建主题" Click="AddRoot" Margin="0,0,0,12"/>
+                <DockPanel DockPanel.Dock="Top" Margin="6,0,0,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="＋ 新建主题" Click="AddRoot"/>
+                    <TextBlock Text="目标" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" x:Name="Manage">
                     <Button Content="新建子项目" Click="CreateChild" Margin="0,10,0,6"/>
                     <UniformGrid Columns="2">
@@ -25,33 +78,44 @@
                 </ScrollViewer>
             </DockPanel>
         </Border>
-        <Border Background="{DynamicResource Surface}" CornerRadius="10" Margin="10,0,0,0" Padding="16">
+        <Border Background="{DynamicResource Surface}" CornerRadius="10" Margin="10,0,0,0" Padding="18,16,18,10">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button x:Name="Prev" Click="ChangeWeek" Style="{StaticResource Quiet}" Content="‹" FontSize="18"/>
-                            <TextBlock x:Name="Period" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13"/>
-                            <Button x:Name="Next" Click="ChangeWeek" Style="{StaticResource Quiet}" Content="›" FontSize="18"/>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Right" Margin="0,0,4,0">
+                            <TextBlock Text="累计投入" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                            <TextBlock x:Name="AllStats" Margin="0,4,0,0" FontSize="15" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <TextBlock x:Name="Selected" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <Border x:Name="PeriodStats" DockPanel.Dock="Right" BorderThickness="0,0,1,0"
+                                BorderBrush="{DynamicResource Divider}" Padding="0,0,18,0" Margin="12,0,18,0">
+                            <StackPanel MinWidth="88">
+                                <TextBlock x:Name="PeriodLabel" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                                <TextBlock x:Name="WeekStats" Margin="0,4,0,0" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="Selected" FontWeight="SemiBold" FontSize="18" Margin="0,0,6,0"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <UniformGrid Columns="2" Margin="0,10,0,14">
-                        <Border Background="{DynamicResource Tint}" CornerRadius="8" Padding="13,10" Margin="0,0,4,0">
-                            <StackPanel>
-                                <TextBlock Text="本周实际投入" FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                <TextBlock x:Name="WeekStats" Margin="0,5,0,0" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"/>
+                    <Grid Margin="0,0,0,10">
+                        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Divider}"/>
+                        <UniformGrid x:Name="Pages" Columns="5"/>
+                    </Grid>
+                    <DockPanel x:Name="PeriodBar" Margin="0,0,0,8" LastChildFill="False">
+                        <Border DockPanel.Dock="Right" Padding="3" Background="{DynamicResource Frame}" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="WeekMode" Content="按周" Click="ChangeMode" Style="{StaticResource PeriodMode}"/>
+                                <Button x:Name="DayMode" Content="按天" Click="ChangeMode" Style="{StaticResource PeriodMode}"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Input}" CornerRadius="8" Padding="13,10" Margin="4,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="累计实际投入" FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                <TextBlock x:Name="AllStats" Margin="0,5,0,0" FontSize="17" FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-                    <UniformGrid x:Name="Pages" Columns="5" Margin="-2,0,-2,11"/>
-                    <TextBlock x:Name="Help" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,9"/>
+                        <Button x:Name="Prev" Click="ChangeWeek" Style="{StaticResource Quiet}" Width="28" Content="‹" FontSize="18"
+                                AutomationProperties.Name="{Binding ToolTip,RelativeSource={RelativeSource Self}}"/>
+                        <TextBlock x:Name="Period" VerticalAlignment="Center" FontSize="13" TextAlignment="Center" MinWidth="135"/>
+                        <Button x:Name="Next" Click="ChangeWeek" Style="{StaticResource Quiet}" Width="28" Content="›" FontSize="18"
+                                AutomationProperties.Name="{Binding ToolTip,RelativeSource={RelativeSource Self}}"/>
+                        <Button x:Name="Today" Click="GoToToday" Content="今天" ToolTip="只看今天" Margin="8,0,0,0"
+                                Height="28" Padding="10,0" Foreground="{DynamicResource AccentInk}"/>
+                    </DockPanel>
+                    <TextBlock x:Name="Help" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="4,0,0,8"/>
                 </StackPanel>
                 <Grid DockPanel.Dock="Bottom" x:Name="BatchBar" Margin="0,12,0,0">
                     <Button HorizontalAlignment="Left" Content="清空选择" Click="ClearSelection"/>
