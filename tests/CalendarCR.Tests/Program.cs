@@ -21,6 +21,7 @@ CalendarStore Open()
 
 try
 {
+    DesktopTests.Run(directory, Check);
     ProductTests.Run(directory, Check);
     Check(Schedule.Monday(new DateOnly(2027, 1, 3)) == new DateOnly(2026, 12, 28), "跨年周日归属");
     Check(piano.TimeRange == "19:30–20:15" && book.TimeRange == "20:15–20:45", "时间显示");

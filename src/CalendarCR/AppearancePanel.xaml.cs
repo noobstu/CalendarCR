@@ -32,7 +32,11 @@ public partial class AppearancePanel : UserControl
         Strength.ValueChanged += (_, _) => UpdateOptions();
         ImageOpacity.ValueChanged += (_, _) => UpdateOptions();
         foreach (var option in new[] { HalfHours, Weekends, Noon, Now, FitImage })
-            option.Click += (_, _) => UpdateOptions();
+            option.Click += (_, _) =>
+            {
+                Transitions.SlideSwitch(option);
+                UpdateOptions();
+            };
     }
 
     private static SolidColorBrush Brush(string color) => new(ThemePalette.Parse(color));

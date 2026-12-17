@@ -3,9 +3,17 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>CalendarCR.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ExcelDataReader" Version="3.8.0" />
+    <!-- Only the notification area uses WinForms. Keep WPF names unambiguous. -->
+    <Using Remove="System.Drawing;System.Windows.Forms" />
+    <EmbeddedResource Include="CalendarCR.ico" LogicalName="CalendarCR.ico" />
+    <InternalsVisibleTo Include="CalendarCR.Tests" />
+  </ItemGroup>
 </Project>

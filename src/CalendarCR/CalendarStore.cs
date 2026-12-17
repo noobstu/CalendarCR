@@ -52,7 +52,7 @@ public sealed class CalendarStore(string directory)
     public void Export(string filename)
     {
         if (!loaded) throw new IOException("当前日程尚未成功读取。");
-        if (new[] { "calendar.json", "appearance.json", "display.json" }.Any(name =>
+        if (new[] { "calendar.json", "appearance.json", "display.json", "desktop.json" }.Any(name =>
             Path.GetFullPath(filename).Equals(Path.GetFullPath(Path.Combine(directory, name)), StringComparison.OrdinalIgnoreCase)))
             throw new IOException("请另选一个备份文件。");
         WriteAtomic(filename, JsonSerializer.SerializeToUtf8Bytes(Data, Options));

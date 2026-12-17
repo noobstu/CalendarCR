@@ -11,6 +11,8 @@ namespace CalendarCR;
 
 public partial class MainWindow : Window
 {
+    private AppearancePanel Sidebar => Settings.Look;
+    private bool settingsOpen;
     private readonly DisplaySettings settings;
     private bool canSaveSettings = true;
     private DayRange preferred = DayRange.Default;
@@ -41,11 +43,19 @@ public partial class MainWindow : Window
         };
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        var directory = Environment.GetEnvironmentVariable("CALENDARCR_TEST_DIR")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CalendarCR");
+        var directory = DesktopSettings.DataDirectory;
         store = new CalendarStore(directory);
         settings = new DisplaySettings(directory);
         appearanceStore = new AppearanceStore(directory);
+        InitializeDesktop(directory);
+        Settings.Dismiss.Click += (_, _) => CancelAppearance();
+        Settings.Quit.Click += (_, _) => ExitDesktop();
+        Settings.Login.Click += SaveGeneral;
+        Settings.BackgroundMode.Click += SaveGeneral;
+        Settings.Alerts.Click += SaveGeneral;
+        Settings.Animations.Click += SaveGeneral;
+        Settings.Export.Click += ExportBackup;
+        Settings.Import.Click += RestoreBackup;
         Sidebar.Preview += PreviewAppearance;
         Sidebar.Cancelled += CancelAppearance;
         Sidebar.SaveRequested += SaveAppearance;
@@ -57,7 +67,7 @@ public partial class MainWindow : Window
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
                 Add.IsEnabled = Batch.IsEnabled = Pending.IsEnabled = Goals.IsEnabled = false;
-                ActionDialog.Info(this, "读取失败", $"无法读取日程，已保留原文件并暂停编辑。可通过「数据与提醒」恢复备份。\n{directory}\\calendar.json");
+                ActionDialog.Info(this, "读取失败", $"无法读取日程，已保留原文件并暂停编辑。可通过「设置 → 数据」恢复备份。\n{directory}\\calendar.json");
             }
             try { preferred = settings.Load(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -77,7 +87,9 @@ public partial class MainWindow : Window
                 ActionDialog.Info(this, "外观读取失败", $"外观文件无法读取，已保留原文件。暂用默认主题，日程不受影响。\n{directory}\\appearance.json");
             }
             PreviewAppearance(saved, savedImage);
+            LoadGeneral();
             SetRange(preferred);
+            Transitions.Enter(Shell, y: 8, duration: 240);
             lastRefresh = DateTime.Now;
             timer.Start();
         };
@@ -90,7 +102,7 @@ public partial class MainWindow : Window
             if (lastRefresh.Minute != now.Minute || now - lastRefresh >= TimeSpan.FromMinutes(1)) RefreshSummary();
             lastRefresh = now;
             var alerts = reminders.Check(store.Data, now).ToArray();
-            if (alerts.Length > 0 && IsVisible) ShowReminder(alerts);
+            if (alerts.Length > 0 && (IsVisible || RunInBackground)) ShowReminder(alerts);
         };
         Closed += (_, _) => { timer.Stop(); toast?.Close(); };
     }
@@ -147,26 +159,51 @@ public partial class MainWindow : Window
 
     private void HideSidebar()
     {
-        Sidebar.Visibility = Visibility.Collapsed;
+        if (!settingsOpen) return;
+        settingsOpen = false;
+        Settings.IsHitTestVisible = false;
         Customize.ClearValue(BackgroundProperty);
         Customize.ClearValue(ForegroundProperty);
-        UpdatePanelLayout();
+        CalendarView.SetResourceReference(BackgroundProperty, "Tint");
+        CalendarView.SetResourceReference(ForegroundProperty, "AccentInk");
         Customize.Focus();
+        Transitions.Exit(Settings, () =>
+        {
+            if (settingsOpen) return;
+            Settings.Visibility = Visibility.Collapsed;
+            bool wasDocked = CalendarPane.Margin.Left > 0;
+            UpdatePanelLayout();
+            if (wasDocked) Transitions.Enter(CalendarPane, x: 16);
+        });
     }
 
-    private void ToggleAppearance(object sender, RoutedEventArgs e)
+    private void OpenCalendar(object sender, RoutedEventArgs e)
     {
-        if (Sidebar.Visibility == Visibility.Visible) { CancelAppearance(); return; }
-        Sidebar.Visibility = Visibility.Visible;
+        if (settingsOpen) CancelAppearance();
+        else CurrentWeek(sender, e);
+    }
+
+    private void ToggleSettings(object sender, RoutedEventArgs e)
+    {
+        if (settingsOpen) { CancelAppearance(); return; }
+        settingsOpen = true;
+        LoadGeneral();
         Sidebar.Begin(saved, savedImage);
+        Settings.SelectPage(0);
+        Settings.IsHitTestVisible = true;
+        Settings.Visibility = Visibility.Visible;
         Customize.SetResourceReference(BackgroundProperty, "Tint");
         Customize.SetResourceReference(ForegroundProperty, "AccentInk");
+        CalendarView.ClearValue(BackgroundProperty);
+        CalendarView.ClearValue(ForegroundProperty);
         UpdatePanelLayout();
+        if (CalendarPane.Margin.Left > 0) Transitions.Enter(CalendarPane, x: -16);
+        Transitions.Enter(Settings, x: -34, duration: 235);
     }
 
     private void HandleKey(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || Sidebar.Visibility != Visibility.Visible) return;
+        if (e.Key != Key.Escape || !settingsOpen) return;
         CancelAppearance();
         e.Handled = true;
     }
@@ -176,9 +213,9 @@ public partial class MainWindow : Window
 
     private void UpdatePanelLayout()
     {
-        bool open = Sidebar.Visibility == Visibility.Visible;
+        bool open = Settings.Visibility == Visibility.Visible;
         bool overlay = open && Workspace.ActualWidth < 1060;
-        CalendarPane.Margin = new Thickness(0, 0, open && !overlay ? Sidebar.Width + 10 : 0, 0);
+        CalendarPane.Margin = new Thickness(open && !overlay ? Settings.Width + 10 : 0, 0, 0, 0);
         Shade.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -210,12 +247,14 @@ public partial class MainWindow : Window
 
     private void SetRange(DayRange selected)
     {
+        bool changed = selected != range;
         range = selected;
         StartInput.Text = Schedule.Clock(range.StartMinute);
         EndInput.Text = Schedule.Clock(range.EndMinute);
         AllDay.Visibility = preferred == DayRange.FullDay ? Visibility.Collapsed : Visibility.Visible;
         AllDay.Content = range == DayRange.FullDay ? "返回原时段" : "查看全天";
         ShowWeek(monday);
+        if (changed) Transitions.Enter(Body, y: 6);
     }
 
     private void LayoutTimeAxis(object sender, SizeChangedEventArgs e) => DrawHours();
@@ -264,17 +303,18 @@ public partial class MainWindow : Window
         }
         foreach (int minute in labels)
         {
-            DrawLine(minute, ColorOf("Line"));
+            bool minor = minute % 60 != 0 && minute != range.StartMinute && minute != range.EndMinute;
+            DrawLine(minute, ColorOf(minor ? "FaintLine" : "Line"));
             var label = new TextBlock
             {
-                Text = Schedule.Clock(minute), FontSize = 13,
+                Text = Schedule.Clock(minute), FontSize = minor ? 12 : 13, Opacity = minor ? 0.78 : 1,
                 Foreground = ColorOf(current.Noon && minute == DayRange.Noon ? "Gold" : "Muted"),
                 FontWeight = current.Noon && minute == DayRange.Noon ? FontWeights.Bold : FontWeights.Normal,
                 LineHeight = 18,
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight
             };
             Canvas.SetTop(label, range.Position(minute, height) - 9);
-            Canvas.SetLeft(label, 16);
+            Canvas.SetLeft(label, minor ? 18 : 16);
             Times.Children.Add(label);
         }
         foreach (Grid day in Days.Children)
@@ -284,6 +324,7 @@ public partial class MainWindow : Window
 
     private void ShowWeek(DateOnly start)
     {
+        int direction = start.CompareTo(monday);
         monday = start;
         markedDay = Today;
         var sunday = monday.AddDays(6);
@@ -307,11 +348,17 @@ public partial class MainWindow : Window
             Days.Children.Add(MakeColumn(date));
         }
         DrawHours();
+        if (direction != 0)
+        {
+            Transitions.Enter(Headers, direction * 18);
+            Transitions.Enter(Days, direction * 18);
+        }
+        if (settingsOpen) Settings.DataSummary.Text = Summary(store.Data);
         int hidden = week.Count(x => !range.Intersects(x));
         Status.Foreground = ColorOf(hidden > 0 ? "AccentInk" : "Muted");
         Status.Text = hidden > 0 ? $"本周有 {hidden} 项在显示时段外，点「查看全天」可见"
             : range != preferred ? "临时查看全天，已保留原时段"
-            : "点击空白处新增日程，点击日程修改或删除";
+            : $"本周共 {week.Length} 项日程";
     }
 
     private StackPanel MakeHeader(DateOnly date, int index)

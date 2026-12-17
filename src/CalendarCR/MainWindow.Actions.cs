@@ -14,12 +14,14 @@ public partial class MainWindow
     private void RefreshSummary()
     {
         var totals = store.Data.Stats();
-        TotalLabel.Text = totals.ToString();
+        TotalLabel.Text = $"累计投入   {totals}";
         Plant.Display(totals.Days);
         int due = week.Count(s => IsDue(s, store.Data));
-        Pending.Content = due > 0 ? $"待记录  {due}" : "待记录";
-        Pending.ToolTip = "查看所选周已结束、尚未记录的安排";
-        Pending.Foreground = ColorOf(due > 0 ? "AccentInk" : "Muted");
+        bool newlyVisible = due > 0 && Pending.Visibility != Visibility.Visible;
+        PendingCount.Text = due.ToString();
+        Pending.Visibility = due > 0 ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetName(Pending, $"待记录 {due} 项");
+        if (newlyVisible) Transitions.Enter(Pending, y: 4);
     }
 
     internal static bool IsDue(Schedule s, CalendarData data) =>
@@ -62,6 +64,7 @@ public partial class MainWindow
         timeout.Tick += (_, _) => popup.Close();
         popup.Closed += (_, _) => { timeout.Stop(); toast = null; };
         toast = popup;
+        Transitions.OnOpen(popup);
         popup.Show();
         timeout.Start();
     }
@@ -76,53 +79,64 @@ public partial class MainWindow
         Celebrate(before);
     }
 
-    private void DataOptions(object sender, RoutedEventArgs e)
+    private void LoadGeneral()
     {
-        var controls = new StackPanel();
-        var alerts = new CheckBox { Content = "开始和结束时提醒我", IsChecked = store.Data.Reminders };
-        var motion = new CheckBox { Content = "小苗生长动效", IsChecked = store.Data.Motion };
-        var buttons = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0,16,0,0) };
-        var export = new Button { Content = "导出日历备份", Margin = new Thickness(0,0,6,0), IsEnabled = Add.IsEnabled };
-        var import = new Button { Content = "从备份恢复", Margin = new Thickness(6,0,0,0) };
-        controls.Children.Add(alerts);
-        controls.Children.Add(motion);
-        controls.Children.Add(buttons);
-        buttons.Children.Add(export);
-        buttons.Children.Add(import);
-        var dialog = new ActionDialog("数据与提醒", "程序运行期间会在屏幕右下角提示。时间结束后需手动确认实际投入。\n备份包含日程、目标、笔记和提醒偏好。", "保存设置", fields: controls)
-            { Owner = this };
-        dialog.ValidateForm = () => store.Commit(store.Data with { Reminders = alerts.IsChecked == true, Motion = motion.IsChecked == true });
-        export.Click += (_, _) =>
-        {
-            var picker = new SaveFileDialog { Filter = "CalendarCR 备份|*.json", FileName = $"CalendarCR-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
-            if (picker.ShowDialog(dialog) != true) return;
-            try
-            {
-                store.Export(picker.FileName);
-                ActionDialog.Info(dialog, "备份已导出", picker.FileName);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { ActionDialog.Info(dialog, "导出失败", ex.Message); }
-        };
-        import.Click += (_, _) =>
-        {
-            var picker = new OpenFileDialog { Filter = "CalendarCR 备份|*.json" };
-            if (picker.ShowDialog(dialog) != true) return;
-            try
-            {
-                var data = CalendarStore.PreviewImport(picker.FileName);
-                string Summary(CalendarData d) => $"单次与例外 {d.Items.Count(x=>x.Weekdays==0)} 项，重复规则 {d.Items.Count(x=>x.Weekdays!=0)} 条\n目标 {d.Goals.Length} 个，完成 {d.Records.Length} 次　{d.Stats()}";
-                if (!ActionDialog.Ask(dialog, "预览恢复", $"当前数据\n{Summary(store.Data)}\n\n即将导入　{picker.SafeFileName}\n{Summary(data)}\n\n确认后将替换日历数据。原文件会先自动备份，外观和显示时段不变。", "确认恢复", true)) return;
-                if (store.Commit(data, restore: true) is string error) { ActionDialog.Info(dialog, "恢复失败", error); return; }
-                Add.IsEnabled = Batch.IsEnabled = Pending.IsEnabled = Goals.IsEnabled = true;
-                ActionDialog.Info(dialog, "恢复完成", store.LastBackup == null ? "数据已导入。" : $"原数据已保存在\n{store.LastBackup}");
-                dialog.Close();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-            { ActionDialog.Info(dialog, "无法读取备份", "文件无效或不可读。现有数据未更改。\n" + ex.Message); }
-        };
-        dialog.ShowDialog();
+        Settings.Login.IsChecked = RunAtLogin;
+        Settings.BackgroundMode.IsChecked = RunInBackground;
+        Settings.Alerts.IsChecked = store.Data.Reminders;
+        Settings.Animations.IsChecked = Transitions.Enabled = store.Data.Motion;
+        Settings.Export.IsEnabled = Settings.Alerts.IsEnabled = Settings.Animations.IsEnabled = Add.IsEnabled;
+        Settings.DataSummary.Text = Summary(store.Data);
+        BackgroundHint.Visibility = RunInBackground ? Visibility.Visible : Visibility.Collapsed;
         if (!store.Data.Reminders) toast?.Close();
-        ShowWeek(monday);
+    }
+
+    private void SaveGeneral(object sender, RoutedEventArgs e)
+    {
+        var error = sender == Settings.Login || sender == Settings.BackgroundMode
+            ? SaveDesktop(Settings.Login.IsChecked == true, Settings.BackgroundMode.IsChecked == true)
+            : store.Commit(store.Data with
+            {
+                Reminders = Settings.Alerts.IsChecked == true,
+                Motion = Settings.Animations.IsChecked == true
+            });
+        LoadGeneral();
+        if (error == null && sender is CheckBox option) Transitions.SlideSwitch(option);
+        if (error != null) ActionDialog.Info(this, "无法保存设置", error);
+    }
+
+    private static string Summary(CalendarData d) =>
+        $"单次与例外 {d.Items.Count(x => x.Weekdays == 0)} 项，重复规则 {d.Items.Count(x => x.Weekdays != 0)} 条\n" +
+        $"目标 {d.Goals.Length} 个，完成 {d.Records.Length} 次　{d.Stats()}";
+
+    private void ExportBackup(object sender, RoutedEventArgs e)
+    {
+        var picker = new SaveFileDialog { Filter = "CalendarCR 备份|*.json", FileName = $"CalendarCR-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
+        if (picker.ShowDialog(this) != true) return;
+        try
+        {
+            store.Export(picker.FileName);
+            ActionDialog.Info(this, "备份已导出", picker.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { ActionDialog.Info(this, "导出失败", ex.Message); }
+    }
+
+    private void RestoreBackup(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog { Filter = "CalendarCR 备份|*.json" };
+        if (picker.ShowDialog(this) != true) return;
+        try
+        {
+            var data = CalendarStore.PreviewImport(picker.FileName);
+            if (!ActionDialog.Ask(this, "预览恢复", $"当前数据\n{Summary(store.Data)}\n\n即将导入　{picker.SafeFileName}\n{Summary(data)}\n\n确认后将替换日历数据。原文件会先自动备份，外观和显示时段不变。", "确认恢复", true)) return;
+            if (store.Commit(data, restore: true) is string error) { ActionDialog.Info(this, "恢复失败", error); return; }
+            Add.IsEnabled = Batch.IsEnabled = Pending.IsEnabled = Goals.IsEnabled = true;
+            ActionDialog.Info(this, "恢复完成", store.LastBackup == null ? "数据已导入。" : $"原数据已保存在\n{store.LastBackup}");
+            LoadGeneral();
+            ShowWeek(monday);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        { ActionDialog.Info(this, "无法读取备份", "文件无效或不可读。现有数据未更改。\n" + ex.Message); }
     }
 }

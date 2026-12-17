@@ -11,6 +11,7 @@ public partial class ActionDialog : Window
     public ActionDialog(string title, string summary, string confirm, bool danger = false, UIElement? fields = null)
     {
         InitializeComponent();
+        Transitions.OnOpen(this);
         Title = Heading.Text = title;
         Summary.Text = summary;
         Confirm.Content = confirm;

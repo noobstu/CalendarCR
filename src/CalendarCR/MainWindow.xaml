@@ -8,6 +8,25 @@
         <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="RailButton" TargetType="Button" BasedOn="{StaticResource Quiet}">
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="58"/>
+            <Setter Property="Margin" Value="0,2,0,4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style x:Key="RailIcon" TargetType="Path">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+            <Setter Property="StrokeThickness" Value="1.55"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+        </Style>
+    </Window.Resources>
     <Grid x:Name="Shell" Background="{DynamicResource Frame}">
         <Grid.RowDefinitions>
             <RowDefinition Height="48"/>
@@ -18,9 +37,9 @@
               <ColumnDefinition/>
               <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <DockPanel Margin="18,0,0,0" VerticalAlignment="Center">
+          <DockPanel Margin="22,0,0,0" VerticalAlignment="Center">
             <Image Source="{StaticResource Logo}" Width="24" Height="24"/>
-            <TextBlock Text="CalendarCR" Margin="9,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="CalendarCR" Margin="11,0,0,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <Border Width="1" Height="15" Margin="15,0" Background="{DynamicResource Stroke}"/>
             <local:Sprout x:Name="Plant" Width="36" Height="36" Margin="0,0,7,0"/>
             <TextBlock x:Name="TotalLabel" FontSize="13" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
@@ -28,45 +47,78 @@
                        WindowChrome.IsHitTestVisibleInChrome="True"/>
           </DockPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,5,0">
-            <Button x:Name="Pending" Style="{StaticResource Quiet}" Content="待记录" Click="Review" WindowChrome.IsHitTestVisibleInChrome="True"/>
-            <Button x:Name="Goals" Style="{StaticResource Quiet}" Content="目标与回顾" Click="Review" WindowChrome.IsHitTestVisibleInChrome="True"/>
-            <Button x:Name="DataButton" Style="{StaticResource Quiet}" Content="数据与提醒" Click="DataOptions" WindowChrome.IsHitTestVisibleInChrome="True"/>
-            <Button x:Name="Customize" Style="{StaticResource Quiet}" Click="ToggleAppearance"
-                    ToolTip="自定义外观" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="外观">
-                <StackPanel Orientation="Horizontal">
-                    <Path Data="M1,4 H4 M9,4 H17 M1,13 H9 M14,13 H17 M4,4 A2.5,2.5 0 1 0 9,4 A2.5,2.5 0 1 0 4,4 M9,13 A2.5,2.5 0 1 0 14,13 A2.5,2.5 0 1 0 9,13"
-                          Stroke="{Binding Foreground,ElementName=Customize}" StrokeThickness="1.45" VerticalAlignment="Center"/>
-                    <TextBlock Text="外观" Margin="8,0,0,0"/>
-                </StackPanel>
-            </Button>
+            <TextBlock x:Name="BackgroundHint" Text="后台运行已开启" Foreground="{DynamicResource Muted}"
+                       VerticalAlignment="Center" FontSize="12" Visibility="Collapsed" Margin="0,0,8,0"/>
             <Border Width="1" Height="16" Margin="9,0" Background="{DynamicResource Stroke}"/>
             <Button Style="{StaticResource WindowButton}" Content="&#xE921;" Click="Minimize" AutomationProperties.Name="最小化"/>
             <Button Style="{StaticResource WindowButton}" x:Name="Zoom" Content="&#xE922;" Click="ToggleMaximize" AutomationProperties.Name="最大化或还原"/>
             <Button Style="{StaticResource CloseButton}" Click="CloseApp"/>
           </StackPanel>
         </Grid>
-        <Grid Grid.Row="1" x:Name="Workspace" Margin="10,0,10,10" SizeChanged="ArrangePanel">
+        <DockPanel Grid.Row="1" HorizontalAlignment="Left" Width="68" LastChildFill="False" Margin="0,0,0,10">
+            <Button x:Name="CalendarView" DockPanel.Dock="Top" Style="{StaticResource RailButton}" Click="OpenCalendar"
+                    ToolTip="周历" AutomationProperties.Name="周历" Background="{DynamicResource Tint}" Foreground="{DynamicResource AccentInk}">
+                <StackPanel>
+                    <Path Style="{StaticResource RailIcon}" Data="M4,4 H16 Q18,4 18,6 V16 Q18,18 16,18 H4 Q2,18 2,16 V6 Q2,4 4,4 Z M6,2 V6 M14,2 V6 M2,9 H18 M6,13 H9"/>
+                    <TextBlock Text="周历" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="Goals" DockPanel.Dock="Top" Style="{StaticResource RailButton}" Click="Review"
+                    ToolTip="目标与回顾" AutomationProperties.Name="目标与回顾">
+                <StackPanel>
+                    <Path Style="{StaticResource RailIcon}" Data="M3,3 V16 Q3,18 5,18 H18 M7,14 V10 M12,14 V5 M17,14 V8"/>
+                    <TextBlock Text="回顾" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="Batch" DockPanel.Dock="Top" Style="{StaticResource RailButton}" Click="Review"
+                    ToolTip="批量修改" AutomationProperties.Name="批量修改">
+                <StackPanel>
+                    <Path Style="{StaticResource RailIcon}" Data="M3,5 L5,7 L9,3 M12,5 H18 M3,14 L5,16 L9,12 M12,14 H18"/>
+                    <TextBlock Text="批量" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="Customize" DockPanel.Dock="Bottom" Style="{StaticResource RailButton}" Click="ToggleSettings"
+                    ToolTip="设置" AutomationProperties.Name="设置">
+                <StackPanel>
+                    <Path Style="{StaticResource RailIcon}" Data="M8,2 L12,2 12.7,4.2 14.1,5 16.3,4.6 18.3,8 16.7,9.5 16.7,11 18.3,12.5 16.3,15.9 14.1,15.5 12.7,16.3 12,18.5 8,18.5 7.3,16.3 5.9,15.5 3.7,15.9 1.7,12.5 3.3,11 3.3,9.5 1.7,8 3.7,4.6 5.9,5 7.3,4.2 Z M7,10.25 A3,3 0 1 1 13,10.25 A3,3 0 1 1 7,10.25"/>
+                    <TextBlock Text="设置" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Button>
+        </DockPanel>
+        <Grid Grid.Row="1" x:Name="Workspace" Margin="68,0,12,12" ClipToBounds="True" SizeChanged="ArrangePanel">
             <Border x:Name="CalendarPane" BorderBrush="{DynamicResource Divider}" BorderThickness="1"
                     Background="{DynamicResource Surface}" CornerRadius="11">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Height="62" Margin="20,0,16,0">
+                    <Grid DockPanel.Dock="Top" Height="64" Margin="20,0,18,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="MonthLabel" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <Border CornerRadius="5" Background="{DynamicResource Input}" Margin="12,0,20,0" Padding="9,4">
+                            <Border CornerRadius="5" Background="{DynamicResource Input}" Margin="10,0,14,0" Padding="9,4">
                                 <TextBlock x:Name="WeekLabel" FontSize="12" Foreground="{DynamicResource Muted}"/>
                             </Border>
                             <Button x:Name="Previous" Style="{StaticResource Quiet}" Width="30" Click="PreviousWeek"
                                     ToolTip="上一周" AutomationProperties.Name="上一周">
                                 <Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6"/>
                             </Button>
-                            <Button x:Name="ThisWeek" Margin="3,0" Content="回到本周" Click="CurrentWeek"/>
+                            <Button x:Name="ThisWeek" Margin="3,0" Content="本周" ToolTip="回到本周" Click="CurrentWeek"/>
                             <Button x:Name="Next" Style="{StaticResource Quiet}" Width="30" Click="NextWeek"
                                     ToolTip="下一周" AutomationProperties.Name="下一周">
                                 <Path Data="M0,0 L5,5 L0,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6"/>
                             </Button>
                         </StackPanel>
                         <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                        <Button x:Name="Batch" Click="Review" Content="批量修改" Margin="0,0,10,0" Height="34"/>
+                        <Button x:Name="Pending" Click="Review" Height="34" Padding="11,0,9,0" Margin="0,0,12,0"
+                                Visibility="Collapsed" Background="{DynamicResource GoldWash}" BorderThickness="0"
+                                Foreground="{DynamicResource Gold}" ToolTip="查看本周已结束、尚未记录的安排">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M1,8 A7,7 0 1 0 15,8 A7,7 0 1 0 1,8 M8,4 V8 L11,10" StrokeThickness="1.45"
+                                      Stroke="{DynamicResource Gold}" VerticalAlignment="Center"/>
+                                <TextBlock Text="待记录" Margin="7,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <Border Background="{DynamicResource Gold}" CornerRadius="9" Padding="5,1" MinWidth="19">
+                                    <TextBlock x:Name="PendingCount" FontWeight="Bold" HorizontalAlignment="Center"
+                                               FontSize="12" Foreground="{DynamicResource Surface}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
                         <Button Style="{StaticResource Primary}" HorizontalAlignment="Right" Height="34" x:Name="Add"
                                 Click="AddItem" AutomationProperties.Name="新增日程">
                             <StackPanel Orientation="Horizontal">
@@ -77,7 +129,7 @@
                         </Button>
                         </StackPanel>
                     </Grid>
-                    <Border DockPanel.Dock="Bottom" Height="52" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
+                    <Border DockPanel.Dock="Bottom" Height="48" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0">
                         <DockPanel Margin="16,0">
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="M1,8 A7,7 0 1 1 15,8 A7,7 0 1 1 1,8 M8,4 V8 L11,10" Stroke="{DynamicResource Muted}"
@@ -133,7 +185,7 @@
                 </DockPanel>
             </Border>
             <Border x:Name="Shade" Visibility="Collapsed" Background="#50000000" MouseLeftButtonDown="DismissOverlay"/>
-            <local:AppearancePanel x:Name="Sidebar" HorizontalAlignment="Right" Width="306" Visibility="Collapsed"/>
+            <local:SettingsPanel x:Name="Settings" HorizontalAlignment="Left" Width="342" Visibility="Collapsed"/>
         </Grid>
     </Grid>
 </Window>

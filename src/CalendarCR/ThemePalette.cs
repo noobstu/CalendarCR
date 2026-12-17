@@ -9,7 +9,7 @@ public sealed record ThemePalette(string Id, string Name, string Frame, string S
 {
     public static readonly ThemePalette[] Presets =
     [
-        new("Graphite", "石墨", "#191B20", "#24272E", "#30343D", "#E8EBF2", "#A3ABBB", "#3968DC", "#48C6B5", true),
+        new("Graphite", "石墨", "#15171D", "#20232B", "#2D313C", "#EDF0F8", "#ADB5C7", "#4765DF", "#53D4BF", true),
         new("Midnight", "夜蓝", "#101626", "#192238", "#25314B", "#ECF1FF", "#A2B1D0", "#927BFA", "#73A7FF", true),
         new("Snow", "云白", "#EDEFF4", "#FFFFFF", "#F5F6FA", "#202639", "#616C81", "#3564D1", "#09887E", false),
         new("Linen", "暖砂", "#EDE6DC", "#FFFBF3", "#F6F0E6", "#382F2B", "#76685C", "#AB532D", "#70804A", false)
@@ -67,7 +67,7 @@ public sealed record ThemePalette(string Id, string Name, string Frame, string S
         Set("Muted", Parse(Muted));
         Set("Stroke", Mix(surface, ink, 0.18));
         Set("Divider", Mix(surface, ink, 0.105));
-        Set("Line", Mix(surface, ink, 0.13 * strength));
+        Set("Line", Mix(surface, ink, 0.115 * strength));
         Set("FaintLine", Mix(surface, ink, 0.062 * strength));
         Set("Accent", accent);
         Set("OnAccent", Luminance(accent) > 0.179 ? Colors.Black : Colors.White);

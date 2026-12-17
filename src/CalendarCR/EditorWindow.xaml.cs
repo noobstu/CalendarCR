@@ -17,6 +17,7 @@ public partial class EditorWindow : Window
     public EditorWindow(CalendarStore store, DateOnly date, int start, Schedule? original, int suggestedEnd, bool record = false)
     {
         InitializeComponent();
+        Transitions.OnOpen(this);
         MaxHeight = Math.Max(360, SystemParameters.WorkArea.Height - 28);
         this.store = store;
         this.original = original;
@@ -54,7 +55,13 @@ public partial class EditorWindow : Window
         Loaded += (_, _) => (recording ? ActualInput : TitleInput).Focus();
     }
 
-    private void SwitchTab(object sender, RoutedEventArgs e) => SetTab(sender == RecordTab);
+    private void SwitchTab(object sender, RoutedEventArgs e)
+    {
+        bool record = sender == RecordTab;
+        if (record == recording) return;
+        SetTab(record);
+        Transitions.Enter(record ? Actual : Plan, record ? 12 : -12);
+    }
 
     private void SetTab(bool record)
     {

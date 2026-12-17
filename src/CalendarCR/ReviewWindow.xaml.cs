@@ -18,6 +18,7 @@ public partial class ReviewWindow : Window
     public ReviewWindow(CalendarStore store, DateOnly monday, ReviewPage page)
     {
         InitializeComponent();
+        Transitions.OnOpen(this);
         this.store = store;
         Monday = monday;
         this.page = page;
@@ -28,9 +29,11 @@ public partial class ReviewWindow : Window
             var button = new Button { Content = name, Margin = new Thickness(2,0,2,0), Padding = new Thickness(1) };
             button.Click += (_, _) =>
             {
+                var previous = this.page;
                 this.page = (ReviewPage)Pages.Children.IndexOf(button);
                 selected.Clear();
                 Render();
+                Transitions.Enter(Rows, Math.Sign(this.page - previous) * 14);
             };
             Pages.Children.Add(button);
         }
@@ -65,8 +68,17 @@ public partial class ReviewWindow : Window
         Next.IsEnabled = Monday.DayNumber <= DateOnly.MaxValue.DayNumber - 13;
         WeekStats.Text = Data.Stats(goalId, Monday).ToString();
         AllStats.Text = Data.Stats(goalId).ToString();
+        var week = Data.Week(Monday);
+        var pending = week.Where(s => Data.Under(s.GoalId, goalId) && MainWindow.IsDue(s, Data)).ToArray();
+        var pendingTab = (Button)Pages.Children[(int)ReviewPage.Pending];
+        pendingTab.Visibility = pending.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        pendingTab.Content = $"待记录 {pending.Length}";
+        Pages.Columns = pending.Length > 0 ? 5 : 4;
+        if (pending.Length == 0 && page == ReviewPage.Pending) page = ReviewPage.Week;
         for (int i = 0; i < Pages.Children.Count; i++)
             ((Button)Pages.Children[i]).Style = (Style)FindResource(i == (int)page ? "Primary" : "Quiet");
+        pendingTab.SetResourceReference(BackgroundProperty, page == ReviewPage.Pending ? "Gold" : "GoldWash");
+        pendingTab.SetResourceReference(ForegroundProperty, page == ReviewPage.Pending ? "Surface" : "Gold");
         BatchBar.Visibility = page == ReviewPage.Batch ? Visibility.Visible : Visibility.Collapsed;
         Help.Text = page switch
         {
@@ -87,8 +99,8 @@ public partial class ReviewWindow : Window
             ReviewPage.Plans => Data.Items.Select(s => (Item: s, First: s.FirstOccurrence()))
                 .Where(x => x.First != null).Select(x => x.Item with { Date = x.First!.Value })
                 .OrderByDescending(s => s.Date),
-            ReviewPage.Pending => Data.Week(Monday).Where(s => MainWindow.IsDue(s, Data)),
-            _ => Data.Week(Monday)
+            ReviewPage.Pending => pending,
+            _ => week
         };
         foreach (var row in rows.Where(x => Data.Under(x.GoalId, goalId))) AddTask(row);
         if (Rows.Children.Count == 0) Rows.Children.Add(new TextBlock
@@ -121,7 +133,7 @@ public partial class ReviewWindow : Window
             Foreground = ColorOf(node?.Id == goalId ? "AccentInk" : node?.Archived == true ? "Muted" : "Ink"),
             BorderThickness = new Thickness(0), Padding = new Thickness(5,0,5,0)
         };
-        pick.Click += (_, _) => { goalId = node?.Id; selected.Clear(); Render(); };
+        pick.Click += (_, _) => { goalId = node?.Id; selected.Clear(); Render(); Transitions.Enter(Rows, y: 6); };
         line.Children.Add(pick);
         Tree.Children.Add(line);
     }
@@ -179,6 +191,7 @@ public partial class ReviewWindow : Window
     {
         Monday = Monday.AddDays(sender == Prev ? -7 : 7);
         Render();
+        Transitions.Enter(Rows, sender == Prev ? -14 : 14);
     }
 
     private void SaveGoal(Goal node, Guid? select)

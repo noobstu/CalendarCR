@@ -23,13 +23,8 @@
             <Setter Property="Margin" Value="0,15"/>
         </Style>
     </UserControl.Resources>
-    <Border CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource Divider}" Background="{DynamicResource Surface}">
+    <Grid>
         <DockPanel>
-            <Grid DockPanel.Dock="Top" Height="52" Margin="18,0,12,0">
-                <TextBlock Text="自定义外观" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <Button Style="{StaticResource Quiet}" FontFamily="Segoe MDL2 Assets" Content="&#xE8BB;"
-                        FontSize="11" Click="Cancel" HorizontalAlignment="Right" AutomationProperties.Name="取消并关闭"/>
-            </Grid>
             <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Divider}" Padding="12">
                 <StackPanel>
                     <TextBlock x:Name="Warning" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Danger}"
@@ -87,5 +82,5 @@
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
-    </Border>
+    </Grid>
 </UserControl>
